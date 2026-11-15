@@ -16,6 +16,10 @@ Replay::Replay() {
 	comp_data = new unsigned char[MAX_COMP_SIZE];
 }
 Replay::~Replay() {
+	if (fp) {
+		std::fclose(fp);
+		fp = nullptr;
+	}
 	delete[] replay_data;
 	delete[] comp_data;
 }
@@ -81,14 +85,17 @@ bool Replay::RemoveData(size_t length) {
 	return true;
 }
 void Replay::Flush() {
-	if(!is_recording)
+	if (!is_recording || !fp)
 		return;
 	std::fflush(fp);
 }
 void Replay::EndRecord() {
 	if(!is_recording)
 		return;
-	std::fclose(fp);
+	if (fp){
+		std::fclose(fp);
+		fp = nullptr;
+	}
 	pheader.base.datasize = replay_size;
 	pheader.base.flag |= REPLAY_COMPRESSED;
 	lzma_options_lzma opt;
