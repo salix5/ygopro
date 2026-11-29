@@ -337,17 +337,16 @@ bool DeckManager::LoadSide(Deck& deck, uint32_t dbuf[], uint32_t mainc, uint32_t
 void DeckManager::GetCategoryPath(wchar_t* ret, int index, const wchar_t* text) {
 	switch(index) {
 	case DECK_CATEGORY_PACK:
-		std::wcsncpy(ret, L"./pack", 7);
+		std::wmemcpy(ret, L"pack", 5);
 		break;
 	case DECK_CATEGORY_BOT:
-		std::wcsncpy(ret, mainGame->gameConf.bot_deck_path, 256);
-		ret[255] = 0;
+		std::wmemcpy(ret, mainGame->gameConf.bot_deck_path, 256);
 		break;
 	case -1:
 	case DECK_CATEGORY_NONE:
 	case DECK_CATEGORY_SEPARATOR:
 		// Add "./" otherwise IrrFileSystem may open file in expansion archives instead of the local deck directory.
-		std::wcsncpy(ret, L"./deck", 7);
+		std::wmemcpy(ret, L"./deck", 7);
 		break;
 	default:
 		std::swprintf(ret, 256, L"./deck/%ls", text);
@@ -373,12 +372,6 @@ void DeckManager::GetDeckFile(wchar_t* ret, int category_index, const wchar_t* c
 	std::wcsncpy(ret, filepath, 256);
 	ret[255] = 0;
 }
-irr::io::IReadFile* DeckManager::OpenDeckReader(const wchar_t* file) {
-	char file2[256];
-	BufferIO::EncodeUTF8(file, file2);
-	auto reader = dataManager.IrrFileSystem->createAndOpenFile(file2);
-	return reader;
-}
 bool DeckManager::LoadCurrentDeck(const wchar_t* file, bool is_packlist) {
 	current_deck.clear();
 	if (!file[0])
@@ -391,11 +384,11 @@ bool DeckManager::LoadCurrentDeck(const wchar_t* file, bool is_packlist) {
 		if (size >= sizeof deckBuffer)
 			return false;
 	}
-	else if (std::wcsncmp(file, L"./pack", 6) == 0) {
-		wchar_t zipfile[256]{};
-		if (myswprintf(zipfile, L"%ls", file + 2) <= 0)
+	else if (is_packlist) {
+		char utf8_file[256]{};
+		if (BufferIO::EncodeUTF8(file, utf8_file) <= 0)
 			return false;
-		auto reader = OpenDeckReader(zipfile);
+		auto reader = dataManager.IrrFileSystem->createAndOpenFile(utf8_file);
 		if (!reader)
 			return false;
 		size_t size = reader->read(deckBuffer, sizeof deckBuffer);

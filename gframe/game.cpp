@@ -1315,7 +1315,7 @@ void Game::LoadExpansions() {
 				reader->drop();
 				continue;
 			}
-			if (!mystrncasecmp(name, "pack/", 5) && IsExtension(name, ".ydk")) {
+			if (strncmp(name, "pack/", 5) == 0 && IsExtension(name, ".ydk")) {
 				wchar_t fname[1024];
 				int len = BufferIO::DecodeUTF8(name, fname);
 				// TODO: zip file may contain non-UTF8 file name. DecodeUTF8 can't parse it and returns 0.
@@ -1384,7 +1384,7 @@ void Game::RefreshDeck(irr::gui::IGUIComboBox* cbCategory, irr::gui::IGUIComboBo
 }
 void Game::RefreshDeck(const wchar_t *deckpath, const std::function<void(const wchar_t *)> &additem, bool isPack) {
 	if(isPack) {
-		for(auto& pack : deckBuilder.expansionPacks) {
+		for(const auto& pack : deckBuilder.expansionPacks) {
 			// add pack/xxx.ydk
 			additem(pack.substr(5, pack.size() - 9).c_str());
 		}
@@ -1988,7 +1988,7 @@ void Game::CloseDuelWindow() {
 }
 void Game::OpenDeckBuilder(bool from_arg) {
 	if (from_arg) {
-		if (deckManager.LoadCurrentDeck(open_file_name)) {
+		if (deckManager.LoadCurrentDeck(open_file_name, false)) {
 			std::filesystem::path p = open_file_name;
 			ebDeckname->setText(p.filename().wstring().c_str());
 		}
