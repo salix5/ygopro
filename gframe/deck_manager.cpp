@@ -337,17 +337,16 @@ bool DeckManager::LoadSide(Deck& deck, uint32_t dbuf[], uint32_t mainc, uint32_t
 void DeckManager::GetCategoryPath(wchar_t* ret, int index, const wchar_t* text) {
 	switch(index) {
 	case DECK_CATEGORY_PACK:
-		std::wcsncpy(ret, L"./pack", 7);
+		std::wmemcpy(ret, L"pack", 5);
 		break;
 	case DECK_CATEGORY_BOT:
-		std::wcsncpy(ret, mainGame->gameConf.bot_deck_path, 256);
-		ret[255] = 0;
+		std::wmemcpy(ret, mainGame->gameConf.bot_deck_path, 256);
 		break;
 	case -1:
 	case DECK_CATEGORY_NONE:
 	case DECK_CATEGORY_SEPARATOR:
 		// Add "./" otherwise IrrFileSystem may open file in expansion archives instead of the local deck directory.
-		std::wcsncpy(ret, L"./deck", 7);
+		std::wmemcpy(ret, L"./deck", 7);
 		break;
 	default:
 		std::swprintf(ret, 256, L"./deck/%ls", text);
