@@ -384,11 +384,11 @@ bool DeckManager::LoadCurrentDeck(const wchar_t* file, bool is_packlist) {
 		if (size >= sizeof deckBuffer)
 			return false;
 	}
-	else if (std::wcsncmp(file, L"./pack", 6) == 0) {
-		wchar_t zipfile[256]{};
-		if (myswprintf(zipfile, L"%ls", file + 2) <= 0)
+	else if (is_packlist) {
+		char utf8_file[256]{};
+		if (BufferIO::EncodeUTF8(file, utf8_file) <= 0)
 			return false;
-		auto reader = OpenDeckReader(zipfile);
+		auto reader = dataManager.IrrFileSystem->createAndOpenFile(utf8_file);
 		if (!reader)
 			return false;
 		size_t size = reader->read(deckBuffer, sizeof deckBuffer);
