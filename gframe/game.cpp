@@ -1315,7 +1315,7 @@ void Game::LoadExpansions() {
 				reader->drop();
 				continue;
 			}
-			if (!mystrncasecmp(name, "pack/", 5) && IsExtension(name, ".ydk")) {
+			if (strncmp(name, "pack/", 5) == 0 && IsExtension(name, ".ydk")) {
 				wchar_t fname[1024];
 				int len = BufferIO::DecodeUTF8(name, fname);
 				// TODO: zip file may contain non-UTF8 file name. DecodeUTF8 can't parse it and returns 0.
