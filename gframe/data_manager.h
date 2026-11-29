@@ -9,7 +9,6 @@
 #include "../ocgcore/card_data.h"
 
 namespace irr::io {
-	class IReadFile;
 	class IFileSystem;
 }
 
@@ -81,7 +80,7 @@ public:
 	bool ReadDB(sqlite3* pDB);
 	bool LoadDB(const char* file);
 	bool LoadStrings(const char* file);
-	bool LoadStrings(irr::io::IReadFile* reader);
+	bool LoadStringsFromArchive(const char* path);
 	void LoadStringsFromBuffer(std::string_view content);
 	void ReadStringConfLine(const char* linebuf);
 	bool Error(sqlite3* pDB, sqlite3_stmt* pStmt = nullptr);
