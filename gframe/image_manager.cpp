@@ -223,10 +223,25 @@ irr::video::IImage* ImageManager::GetImage(int code, irr::s32 targetWidth, irr::
 	}
 	if(reader == nullptr)
 		return nullptr;
-	irr::video::IImage* img = ImageUtility::LoadJpegImage(driver, reader, targetWidth, targetHeight);
+	long inputSize = reader->getSize();
+	if (inputSize <= 0) {
+		reader->drop();
+		return nullptr;
+	}
+	std::vector<uint8_t> inputData(inputSize);
+	size_t readSize = reader->read(inputData.data(), inputData.size());
 	reader->drop();
-	if(img == nullptr) // fallback, file is ensured to be accessible already
-		img = driver->createImageFromFile(file);
+	if (readSize != inputData.size())
+		return nullptr;
+	irr::video::IImage* img = ImageUtility::LoadJpegImage(driver, inputData, targetWidth, targetHeight);
+	// fallback, file is ensured to be accessible already
+	if (img == nullptr) {
+		auto memFile = irrFileSystem->createMemoryReadFile(inputData.data(), inputData.size(), "");
+		if (memFile) {
+			img = driver->createImageFromFile(memFile);
+			memFile->drop();
+		}
+	}
 	return img;
 }
 /**
