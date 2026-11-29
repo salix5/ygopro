@@ -372,12 +372,6 @@ void DeckManager::GetDeckFile(wchar_t* ret, int category_index, const wchar_t* c
 	std::wcsncpy(ret, filepath, 256);
 	ret[255] = 0;
 }
-irr::io::IReadFile* DeckManager::OpenDeckReader(const wchar_t* file) {
-	char file2[256];
-	BufferIO::EncodeUTF8(file, file2);
-	auto reader = dataManager.IrrFileSystem->createAndOpenFile(file2);
-	return reader;
-}
 bool DeckManager::LoadCurrentDeck(const wchar_t* file, bool is_packlist) {
 	current_deck.clear();
 	if (!file[0])
