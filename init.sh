@@ -2,9 +2,11 @@
 git submodule update --init ocgcore
 git -C ocgcore checkout master
 
+git clone https://github.com/salix5/irrlicht.git
+git -C irrlicht pull
+
 rm -rf miniaudio
 MINIAUDIO_VERSION=0.11.26
-git clone https://github.com/salix5/irrlicht.git
 git clone --depth=1 -b ${MINIAUDIO_VERSION} https://github.com/mackron/miniaudio
 cp miniaudio/extras/miniaudio_split/miniaudio.* miniaudio
 
@@ -45,3 +47,8 @@ curl -q -f -L -O "https://github.com/tukaani-project/xz/releases/download/v${XZ_
 tar --exclude="*/tests/*" -xf xz-${XZ_VERSION}.tar.gz
 mv xz-${XZ_VERSION} lzma
 rm xz-${XZ_VERSION}.tar.gz
+
+curl -q -f -L -O "https://github.com/premake/premake-core/releases/download/v5.0.0/premake-5.0.0-windows.zip"
+unzip premake-5.0.0-windows.zip
+rm premake-5.0.0-windows.zip
+cp -rf premake/* .
