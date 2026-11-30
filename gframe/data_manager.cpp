@@ -165,14 +165,19 @@ bool DataManager::LoadStrings(const char* file) {
 	LoadStringsFromBuffer(std::string_view(buffer.data(), size));
 	return true;
 }
-bool DataManager::LoadStrings(irr::io::IReadFile* reader) {
+bool DataManager::LoadStringsFromArchive(const char* path) {
+	auto reader = IrrFileSystem->createAndOpenFile(path);
 	if (!reader)
 		return false;
 	long size = reader->getSize();
-	if (size <= 0 || size > CONFIG_BUFFER_SIZE)
+	if (size <= 0 || size > CONFIG_BUFFER_SIZE) {
+		reader->drop();
 		return false;
+	}
 	std::vector<char> buffer(size);
-	if (reader->read(buffer.data(), buffer.size()) != buffer.size())
+	auto readSize = reader->read(buffer.data(), buffer.size());
+	reader->drop();
+	if (readSize != buffer.size())
 		return false;
 	LoadStringsFromBuffer(std::string_view(buffer.data(), buffer.size()));
 	return true;

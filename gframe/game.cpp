@@ -1310,9 +1310,7 @@ void Game::LoadExpansions() {
 				continue;
 			}
 			if (IsExtension(name, ".conf")) {
-				auto reader = dataManager.IrrFileSystem->createAndOpenFile(name);
-				dataManager.LoadStrings(reader);
-				reader->drop();
+				dataManager.LoadStringsFromArchive(name);
 				continue;
 			}
 			if (strncmp(name, "pack/", 5) == 0 && IsExtension(name, ".ydk")) {
