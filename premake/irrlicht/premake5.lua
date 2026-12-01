@@ -16,6 +16,10 @@ project "irrlicht"
     filter "not action:vs*"
         cppdialect "gnu++17"
 
+    -- Irrlicht relies on the MSVC-specific _DEBUG macro to detect Debug builds.
+    filter "configurations:Debug"
+        defines "_DEBUG"
+
     filter { "system:windows" }
         if USE_DXSDK then
             includedirs { "$(DXSDK_DIR)Include" }
