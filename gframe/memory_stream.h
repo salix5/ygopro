@@ -5,14 +5,10 @@
 
 namespace ygo {
 
-	class MemoryStream : public irr::io::IReadFile {
+	class MemoryStream final : public irr::io::IReadFile {
 	public:
 		//! Constructor
 		MemoryStream(const void* memory, size_t len, const irr::io::path& fileName);
-		MemoryStream(const MemoryStream&) = delete;
-
-		//! Destructor
-		~MemoryStream() override = default;
 
 		//! returns how much was read
 		size_t read(void* buffer, size_t sizeToRead) override;
