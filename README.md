@@ -45,9 +45,9 @@ Xyz materials:
 * `-c`: Create host with default settings.
 * `-j`: Join the host specified in above, or if absent, lasthost in system.conf file.
 * `-r`: Enter the replay mode page.
-* `-r replay.yrp`: Load the replay.yrp in replay mode.
+* `-r replay.yrp`: Load `replay.yrp` in replay mode.
 * `-s`: Enter the single mode page.
-* `-s puzzle.lua`: Load the puzzle.lua in single mode.
+* `-s puzzle.lua`: Load `puzzle.lua` in single mode.
 * `-k`: Keep when duel finished. See below.
 
 #### Note:
