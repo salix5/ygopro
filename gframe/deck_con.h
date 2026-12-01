@@ -13,7 +13,7 @@ struct CardDataC;
 struct LFList;
 class Game;
 
-class DeckBuilder: public irr::IEventReceiver {
+class DeckBuilder final : public irr::IEventReceiver {
 public:
 	DeckBuilder(Game* game);
 	bool OnEvent(const irr::SEvent& event) override;
