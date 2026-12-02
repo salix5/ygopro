@@ -25,11 +25,12 @@ project "YGOPro"
 
     for _, dep in ipairs(DEPENDENCIES_METADATA) do
         local upper = string.upper(dep.name)
-        externalincludedirs { _G[upper .. "_INCLUDE_DIR"] }
         if _G["BUILD_" .. upper] then
             -- When building from source, the dependencies will be linked with their project names, which can't be changed via options.
+            externalincludedirs { _G[upper .. "_INCLUDE_DIR"] }
             links { dep.name }
         else
+            includedirs { _G[upper .. "_INCLUDE_DIR"] }
             links { _G[upper .. "_LIB_NAME"] }
             libdirs { _G[upper .. "_LIB_DIR"] }
         end

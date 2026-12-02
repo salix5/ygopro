@@ -339,7 +339,7 @@ workspace "YGOPro"
         -- We need to specify architecture on macOS to make the premake filters work correctly.
         if mac_arm then
             architecture "AARCH64"
-            externalincludedirs { "/opt/homebrew/include" }
+            includedirs { "/opt/homebrew/include" }
             libdirs { "/opt/homebrew/lib" }
         end
         if mac_intel then
