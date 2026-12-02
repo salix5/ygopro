@@ -15,17 +15,17 @@ project "YGOPro"
     includedirs { IRRLICHT_INCLUDE_DIR }
     links { "irrlicht" }
 
-    includedirs { SQLITE3_INCLUDE_DIR }
+    externalincludedirs { SQLITE3_INCLUDE_DIR }
     links { "sqlite3" }
 
     if BUILD_FREETYPE then
         -- Add custom include directory for FreeType before the default include directory
-        includedirs { FREETYPE_CUSTOM_INCLUDE_DIR }
+        externalincludedirs { FREETYPE_CUSTOM_INCLUDE_DIR }
     end
 
     for _, dep in ipairs(DEPENDENCIES_METADATA) do
         local upper = string.upper(dep.name)
-        includedirs { _G[upper .. "_INCLUDE_DIR"] }
+        externalincludedirs { _G[upper .. "_INCLUDE_DIR"] }
         if _G["BUILD_" .. upper] then
             -- When building from source, the dependencies will be linked with their project names, which can't be changed via options.
             links { dep.name }
@@ -43,11 +43,11 @@ project "YGOPro"
         defines { "YGOPRO_USE_AUDIO" }
         if AUDIO_LIB == "miniaudio" then
             defines { "YGOPRO_USE_MINIAUDIO" }
-            includedirs { _MAIN_SCRIPT_DIR .. "/miniaudio" }
+            externalincludedirs { _MAIN_SCRIPT_DIR .. "/miniaudio" }
             links { "miniaudio" }
             if MINIAUDIO_SUPPORT_VORBIS then
                 defines { "YGOPRO_MINIAUDIO_SUPPORT_VORBIS" }
-                includedirs { _MAIN_SCRIPT_DIR .. "/miniaudio/extras/decoders/libvorbis" }
+                externalincludedirs { _MAIN_SCRIPT_DIR .. "/miniaudio/extras/decoders/libvorbis" }
                 links {
                     "vorbisfile",
                     "vorbis",

@@ -339,7 +339,7 @@ workspace "YGOPro"
         -- We need to specify architecture on macOS to make the premake filters work correctly.
         if mac_arm then
             architecture "AARCH64"
-            includedirs { "/opt/homebrew/include" }
+            externalincludedirs { "/opt/homebrew/include" }
             libdirs { "/opt/homebrew/lib" }
         end
         if mac_intel then
@@ -390,6 +390,7 @@ workspace "YGOPro"
     filter "action:vs*"
         cdialect "C11"
         conformancemode "On"
+        externalwarnings "Off"
         staticruntime "On"
         buildoptions { "/utf-8" }
         defines { "_CRT_SECURE_NO_WARNINGS" }
@@ -402,16 +403,16 @@ workspace "YGOPro"
         buildoptions { "-fno-strict-aliasing" }
 
     filter { "system:windows", "action:vs*", "platforms:Win32" }
-        includedirs { "vcpkg_installed/x86-windows-static/include" }
+        externalincludedirs { "vcpkg_installed/x86-windows-static/include" }
 
     filter { "system:windows", "action:vs*", "platforms:x64" }
-        includedirs { "vcpkg_installed/x64-windows-static/include" }
+        externalincludedirs { "vcpkg_installed/x64-windows-static/include" }
 
     filter { "system:windows", "action:vs*", "platforms:ARM64" }
-        includedirs { "vcpkg_installed/arm64-windows-static/include" }
+        externalincludedirs { "vcpkg_installed/arm64-windows-static/include" }
 
     filter { "system:windows", "action:gmake" }
-        includedirs { "vcpkg_installed/x64-mingw-static/include" }
+        externalincludedirs { "vcpkg_installed/x64-mingw-static/include" }
 
     filter {}
 
