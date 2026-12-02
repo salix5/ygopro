@@ -51,7 +51,7 @@ Xyz materials:
 * `-k`: Keep when duel finished. See below.
 
 #### Note:
-* `-c` `-j` `-e` `-r` `-s` shoule be the last parameter, because any parameters after it will get ignored.
+* `-c` `-j` `-e` `-r` `-s` shoule be the last parameter, because all parameters after it will be ignored.
 * `-d` `-c` `-j` `-e` `-r` `-s` will make YGOPro automatically exit when the duel or deck editing is finished. This is useful for some launchers. If you want to keep it, add `-k` before them.
 * `-d` `-r` `-s` support full path of file, or just filename. But remember deck filename should NOT have extension when replay and single filename MUST have extension.
 
