@@ -62,7 +62,6 @@ project "YGOPro"
         defines "_DEBUG"
 
     filter "system:windows"
-        files "ygopro.rc"
         links { "ws2_32", "iphlpapi", "winmm" }
         defines { "NOMINMAX=1", "WIN32_LEAN_AND_MEAN" }
         if USE_DXSDK then
@@ -70,6 +69,9 @@ project "YGOPro"
         else
             defines { "NO_IRR_COMPILE_WITH_DIRECT3D_9_" }
         end
+
+    filter { "system:windows", "action:vs*" }
+        files "ygopro.rc"
 
     filter { "system:windows", "action:gmake" }
         links { "opengl32", "imm32" }
