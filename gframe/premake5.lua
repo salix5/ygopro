@@ -74,7 +74,6 @@ project "YGOPro"
         files "ygopro.rc"
 
     filter { "system:windows", "action:gmake" }
-        links { "opengl32", "imm32" }
         linkoptions { "-static" }
 
     filter "system:macosx"
