@@ -457,8 +457,8 @@ jobs:
         include:
           - name: macos-26-arm
             os: macos-26
-          - name: macos-26-arm-static-link
-            os: macos-26
+          - name: macos-15-arm-static-link
+            os: macos-15
             static-link: true
 
     runs-on: ${{ matrix.os }}
@@ -531,7 +531,7 @@ jobs:
     - name: Make
       run: |
         cd build
-        make -j 3
+        make -j 4
         cd ..
 
     - name: Upload build artifacts
