@@ -405,12 +405,12 @@ jobs:
         cp -pr premake/* .
         cp -pr resource/* .
 
-    - name: Use premake to generate make files (apt packages)
+    - name: Generate make files (apt packages)
       if: matrix.static-link != true
       run: |
         ./premake5 gmake
 
-    - name: Use premake to generate make files (static link)
+    - name: Generate make files (static link)
       if: matrix.static-link == true
       run: |
         ./premake5 gmake --build-all
