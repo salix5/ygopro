@@ -110,9 +110,8 @@ void Game::DrawSelectionLine(irr::video::S3DVertex* vec, bool stipple, irr::vide
 		const irr::f32 invW = 1.0f / point[3];
 		return irr::core::vector3df(point[0] * invW, point[1] * invW, point[2] * invW);
 	};
-	// must be static due to a VS2019 compiler bug
-	static constexpr size_t THICK_LINE_VERTICES_PER_SEGMENT = 8;
-	static constexpr size_t THICK_LINE_INDICES_PER_SEGMENT = 30;
+	constexpr size_t THICK_LINE_VERTICES_PER_SEGMENT = 8;
+	constexpr size_t THICK_LINE_INDICES_PER_SEGMENT = 30;
 	const auto lerpProjected = [](const ProjectedPoint& start, const ProjectedPoint& end, irr::f32 t) {
 		ProjectedPoint result;
 		result.screen = start.screen + (end.screen - start.screen) * t;
@@ -120,7 +119,7 @@ void Game::DrawSelectionLine(irr::video::S3DVertex* vec, bool stipple, irr::vide
 		return result;
 	};
 	const auto buildThickLine = [&](const ProjectedPoint& ps, const ProjectedPoint& pe,
-	                                irr::video::S3DVertex* outVertices, irr::u16* outIndices, irr::u16 base) {
+									irr::video::S3DVertex* outVertices, irr::u16* outIndices, irr::u16 base) {
 		const auto screenDirection = pe.screen - ps.screen;
 		const irr::f32 screenLenSq = screenDirection.getLengthSQ();
 		if(screenLenSq < 1e-4f) return false;
