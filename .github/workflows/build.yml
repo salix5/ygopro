@@ -311,24 +311,20 @@ jobs:
       fail-fast: false
       matrix:
         name:
-          - ubuntu-22
           - ubuntu-24
           - ubuntu-26
           - ubuntu-static-link
           - ubuntu-arm-static-link
         include:
-          - name: ubuntu-22
-            os: ubuntu-22.04
-            apt-outdated: true
           - name: ubuntu-24
             os: ubuntu-24.04
           - name: ubuntu-26
             os: ubuntu-26.04
           - name: ubuntu-static-link
-            os: ubuntu-22.04
+            os: ubuntu-24.04
             static-link: true
           - name: ubuntu-arm-static-link
-            os: ubuntu-24.04-arm
+            os: ubuntu-26.04-arm
             static-link: true
 
     runs-on: ${{ matrix.os }}
@@ -404,31 +400,17 @@ jobs:
         sed -f make-event-config.sed < config.h > ./include/event2/event-config.h
         cd ..
 
-    - name: Download lzma (xz)
-      if: matrix.apt-outdated == true
-      id: lzma
-      uses: salix5/action-cache-download-file@42a33307a0e00b163efaf26f29149a62d7bbd37d
-      with:
-        url: https://github.com/tukaani-project/xz/releases/download/v5.8.4/xz-5.8.4.tar.gz
-        sha256: 0014c7886930454fe8bd4228665b51af55eeae560ea135c9c4cd33f55b2591d9
-
-    - name: Extract lzma
-      if: matrix.apt-outdated == true
-      run: |
-        tar xf ${{ steps.lzma.outputs.filepath }}
-        mv xz-5.8.4 lzma
-
     - name: Copy premake files
       run: |
         cp -pr premake/* .
         cp -pr resource/* .
 
-    - name: Use premake to generate make files (apt packages)
+    - name: Generate make files (apt packages)
       if: matrix.static-link != true
       run: |
-        ./premake5 gmake ${{ matrix.apt-outdated == true && '--build-lzma' || '' }}
+        ./premake5 gmake
 
-    - name: Use premake to generate make files (static link)
+    - name: Generate make files (static link)
       if: matrix.static-link == true
       run: |
         ./premake5 gmake --build-all

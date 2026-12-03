@@ -8,7 +8,7 @@ namespace ygo {
 
 class Game;
 
-class MenuHandler: public irr::IEventReceiver {
+class MenuHandler final : public irr::IEventReceiver {
 public:
 	MenuHandler(Game* game);
 	bool OnEvent(const irr::SEvent& event) override;

@@ -95,7 +95,7 @@ bool Game::Initialize() {
 		ErrorLog("Failed to create Irrlicht Engine device!");
 		return false;
 	}
-#ifdef NDEBUG
+#ifndef _DEBUG
 	device->getLogger()->setLogLevel(irr::ELOG_LEVEL::ELL_ERROR);
 #endif
 	deckManager.LoadLFList();
@@ -1310,9 +1310,7 @@ void Game::LoadExpansions() {
 				continue;
 			}
 			if (IsExtension(name, ".conf")) {
-				auto reader = dataManager.IrrFileSystem->createAndOpenFile(name);
-				dataManager.LoadStrings(reader);
-				reader->drop();
+				dataManager.LoadStringsFromArchive(name);
 				continue;
 			}
 			if (strncmp(name, "pack/", 5) == 0 && IsExtension(name, ".ydk")) {
