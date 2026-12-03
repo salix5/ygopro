@@ -38,6 +38,7 @@ public:
 	irr::video::ITexture* GetTextureButton(int code, bool defense = false);
 	static void LoadThumbThread();
 
+	static constexpr size_t MAX_IMAGE_SIZE = 16 * 1024 * 1024;
 	std::unordered_map<int, irr::video::ITexture*> tMap[2];
 	std::unordered_map<int, irr::video::ITexture*> tThumb;
 	std::unordered_map<int, irr::video::ITexture*> tFields;

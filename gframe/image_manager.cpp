@@ -225,7 +225,7 @@ irr::video::IImage* ImageManager::GetImage(int code, irr::s32 targetWidth, irr::
 	if(reader == nullptr)
 		return nullptr;
 	long inputSize = reader->getSize();
-	if (inputSize <= 0) {
+	if (inputSize <= 0 || inputSize > MAX_IMAGE_SIZE) {
 		reader->drop();
 		return nullptr;
 	}
