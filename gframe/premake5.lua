@@ -101,9 +101,13 @@ project "YGOPro"
         libdirs { _MAIN_SCRIPT_DIR .. "/vcpkg_installed/x64-mingw-static/lib" }
 
     filter { "system:windows", "action:vs*", "configurations:Release" }
+        ignoredefaultlibraries { "libucrt" }
+        links { "ucrt" }
         links { "jpeg", "libpng16", "libzs" }
 
     filter { "system:windows", "action:vs*", "configurations:Debug" }
+        ignoredefaultlibraries { "libucrtd" }
+        links { "ucrtd" }
         links { "jpeg", "libpng16d", "libzsd" }
     
     filter { "action:gmake" }
