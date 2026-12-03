@@ -1270,12 +1270,12 @@ std::wstring Game::SetStaticText(irr::gui::IGUIStaticText* pControl, irr::u32 cW
 	return result;
 }
 void Game::LoadExpansions() {
-	FileUtils::TraversalDir("./expansions", [](const std::filesystem::path& fpath, bool isdir) {
+	FileUtils::TraversalDir("expansions", [](const std::filesystem::path& fpath, bool isdir) {
 		if (isdir)
 			return;
 		auto ext = fpath.extension().u8string();
 		if (IsExtension(ext, ".cdb")) {
-			if (!dataManager.LoadDB(fpath.u8string().c_str())) {
+			if (!dataManager.LoadDatabase(fpath.u8string().c_str())) {
 				std::string errmsg = "Warning: Failed to load DB file on disk (";
 				errmsg.append(fpath.u8string());
 				errmsg.append(")! ");
