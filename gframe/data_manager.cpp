@@ -157,7 +157,7 @@ bool DataManager::LoadStrings(const char* file) {
 	FILE* fp = std::fopen(file, "rb");
 	if(!fp)
 		return false;
-	std::vector<char> buffer(CONFIG_BUFFER_SIZE);
+	std::vector<char> buffer(MAX_CONFIG_SIZE);
 	size_t size = std::fread(buffer.data(), 1, buffer.size(), fp);
 	std::fclose(fp);
 	if (size == 0 || size >= buffer.size())
@@ -170,7 +170,7 @@ bool DataManager::LoadStringsFromArchive(const char* path) {
 	if (!reader)
 		return false;
 	long size = reader->getSize();
-	if (size <= 0 || size > CONFIG_BUFFER_SIZE) {
+	if (size <= 0 || size > MAX_CONFIG_SIZE) {
 		reader->drop();
 		return false;
 	}

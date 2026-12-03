@@ -124,7 +124,7 @@ public:
 	const wchar_t* unknown_string{ L"???" };
 	irr::io::IFileSystem* IrrFileSystem{};
 
-	static constexpr size_t CONFIG_BUFFER_SIZE = 65536;
+	static constexpr size_t MAX_CONFIG_SIZE = 65536;
 	static constexpr uint32_t STRING_ID_LOCATION = 1000;
 	static constexpr uint32_t STRING_ID_ATTRIBUTE = 1010;
 	static constexpr uint32_t STRING_ID_RACE = 1020;
