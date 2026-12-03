@@ -15,6 +15,8 @@ project "irrlicht"
 
     filter "not action:vs*"
         cppdialect "gnu++17"
+        warnings "Extra"
+        disablewarnings { "unused-parameter" }
 
     -- Irrlicht relies on the MSVC-specific _DEBUG macro to detect Debug builds.
     filter "configurations:Debug"
