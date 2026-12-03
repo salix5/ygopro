@@ -6,7 +6,6 @@
 #include <omp.h>
 #endif
 #include <IImage.h>
-#include <IReadFile.h>
 #include <IVideoDriver.h>
 
 #define STB_IMAGE_RESIZE2_IMPLEMENTATION
@@ -245,17 +244,8 @@ irr::video::IImage* ImageUtility::RotateImageCCW90(irr::video::IVideoDriver* dri
  * The reader is not dropped by this function.
  * @return Image pointer. Must be dropped after use.
  */
-irr::video::IImage* ImageUtility::LoadJpegImage(irr::video::IVideoDriver* driver, irr::io::IReadFile* reader, irr::s32 targetWidth, irr::s32 targetHeight) {
-	if(!reader) return nullptr;
-	const long inputSize = reader->getSize();
-	if(inputSize <= 0) return nullptr;
-	unsigned char* inputData = new (std::nothrow) unsigned char[inputSize];
-	if(!inputData) return nullptr;
-
-	if(reader->read(inputData, inputSize) != inputSize) {
-		delete[] inputData;
-		return nullptr;
-	}
+irr::video::IImage* ImageUtility::LoadJpegImage(irr::video::IVideoDriver* driver, const std::vector<uint8_t>& inputData, irr::s32 targetWidth, irr::s32 targetHeight) {
+	if (inputData.empty()) return nullptr;
 
 	struct jpeg_decompress_struct cinfo;
 	JpegErrorMgr jerr;
@@ -266,13 +256,12 @@ irr::video::IImage* ImageUtility::LoadJpegImage(irr::video::IVideoDriver* driver
 
 	if(setjmp(jerr.setjmp_buffer)) {
 		jpeg_destroy_decompress(&cinfo);
-		delete[] inputData;
 		delete[] outputData;
 		return nullptr;
 	}
 
 	jpeg_create_decompress(&cinfo);
-	jpeg_mem_src(&cinfo, inputData, (unsigned long)inputSize);
+	jpeg_mem_src(&cinfo, inputData.data(), (unsigned long)inputData.size());
 
 	jpeg_read_header(&cinfo, TRUE);
 
@@ -346,7 +335,6 @@ irr::video::IImage* ImageUtility::LoadJpegImage(irr::video::IVideoDriver* driver
 
 	jpeg_finish_decompress(&cinfo);
 	jpeg_destroy_decompress(&cinfo);
-	delete[] inputData;
 
 	return driver->createImageFromData(
 		irr::video::ECF_A8R8G8B8,
