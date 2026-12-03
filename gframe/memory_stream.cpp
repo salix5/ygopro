@@ -26,6 +26,8 @@ size_t MemoryStream::read(void* dest, size_t sizeToRead) {
 //! otherwise from begin of file
 bool MemoryStream::seek(long finalPos, bool relativeMovement) {
 	if (relativeMovement) {
+		if (finalPos > 0 && static_cast<size_t>(finalPos) > len_ - pos_)
+			return false;
 		const int64_t target = static_cast<int64_t>(pos_) + finalPos;
 		if (target < 0 || static_cast<size_t>(target) > len_)
 			return false;
