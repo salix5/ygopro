@@ -1,5 +1,6 @@
 #include "image_manager.h"
 #include "image_utility.h"
+#include "memory_stream.h"
 #include "game.h"
 #include <thread>
 
@@ -236,7 +237,7 @@ irr::video::IImage* ImageManager::GetImage(int code, irr::s32 targetWidth, irr::
 	irr::video::IImage* img = ImageUtility::LoadJpegImage(driver, inputData, targetWidth, targetHeight);
 	// fallback, file is ensured to be accessible already
 	if (img == nullptr) {
-		auto memFile = irrFileSystem->createMemoryReadFile(inputData.data(), inputData.size(), "");
+		auto* memFile = new MemoryStream(inputData.data(), inputData.size(), "");
 		if (memFile) {
 			img = driver->createImageFromFile(memFile);
 			memFile->drop();
