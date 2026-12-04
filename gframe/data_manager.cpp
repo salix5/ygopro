@@ -209,24 +209,22 @@ void DataManager::ReadStringConfLine(const char* linebuf) {
 	char strbuf[TEXT_LINE_SIZE]{};
 	uint32_t value{};
 	wchar_t strBuffer[4096]{};
-	if (std::sscanf(linebuf, "!%63s", strbuf) != 1)
-		return;
-	if(!std::strcmp(strbuf, "system")) {
+	if(!std::strncmp(&linebuf[1], "system ", 7)) {
 		if (std::sscanf(&linebuf[7], "%u %240[^\n]", &value, strbuf) != 2)
 			return;
 		BufferIO::DecodeUTF8(strbuf, strBuffer);
 		_sysStrings.emplace(value, strBuffer);
-	} else if(!std::strcmp(strbuf, "victory")) {
+	} else if(!std::strncmp(&linebuf[1], "victory ", 8)) {
 		if (std::sscanf(&linebuf[8], "%x %240[^\n]", &value, strbuf) != 2)
 			return;
 		BufferIO::DecodeUTF8(strbuf, strBuffer);
 		_victoryStrings.emplace(value, strBuffer);
-	} else if(!std::strcmp(strbuf, "counter")) {
+	} else if(!std::strncmp(&linebuf[1], "counter ", 8)) {
 		if (std::sscanf(&linebuf[8], "%x %240[^\n]", &value, strbuf) != 2)
 			return;
 		BufferIO::DecodeUTF8(strbuf, strBuffer);
 		_counterStrings[value] = strBuffer;
-	} else if(!std::strcmp(strbuf, "setname")) {
+	} else if(!std::strncmp(&linebuf[1], "setname ", 8)) {
 		//using tab for comment
 		if (std::sscanf(&linebuf[8], "%x %240[^\t\n]", &value, strbuf) != 2)
 			return;
