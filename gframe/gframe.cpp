@@ -5,6 +5,7 @@
 #include <clocale>
 #include <cstdlib>
 #include <memory>
+#include <string_view>
 #ifdef _WIN32
 #include <WinSock2.h>
 #include <windows.h>
@@ -58,63 +59,43 @@ static int mymain(int wargc, wchar_t* wargv[]) {
 
 	bool keep_on_return = false;
 	bool deckCategorySpecified = false;
-	for(int i = 1; i < wargc; ++i) {
-		if (std::wcslen(wargv[i]) >= std::size(ygo::mainGame->open_file_name))
+	for (int i = 1; i < wargc; ++i) {
+		std::wstring_view arg = wargv[i];
+		if (arg.size() >= std::size(ygo::mainGame->open_file_name))
 			break;
-		if (i == 1) {
-			if (ygo::IsExtension(wargv[i], L".ydk")) {
-				BufferIO::CopyWideString(wargv[i], ygo::mainGame->open_file_name);
-				ygo::mainGame->exit_on_return = true;
-				ygo::mainGame->OpenDeckBuilder(true);
-				break;
-			}
-			if (ygo::IsExtension(wargv[i], L".yrp")) {
-				ygo::mainGame->open_file = true;
-				BufferIO::CopyWideString(wargv[i], ygo::mainGame->open_file_name);
-				ygo::mainGame->exit_on_return = true;
-				ClickButton(ygo::mainGame->btnReplayMode);
-				ClickButton(ygo::mainGame->btnLoadReplay);
-				break;
-			}
-		}
-		if(!std::wcscmp(wargv[i], L"-e")) { // extra database
+		if(arg == L"-e") { // extra database
 			++i;
 			if(i < wargc) {
 				char file[1024];
 				BufferIO::EncodeUTF8(wargv[i], file);
 				ygo::dataManager.LoadDB(file);
 			}
-			continue;
-		} else if(!std::wcscmp(wargv[i], L"-n")) { // nickName
+		} else if(arg == L"-n") { // nickName
 			++i;
 			if(i < wargc)
 				ygo::mainGame->ebNickName->setText(wargv[i]);
-			continue;
-		} else if(!std::wcscmp(wargv[i], L"-h")) { // Host address
+		} else if(arg == L"-h") { // Host address
 			++i;
 			if(i < wargc)
 				ygo::mainGame->ebJoinHost->setText(wargv[i]);
-			continue;
-		} else if(!std::wcscmp(wargv[i], L"-p")) { // host Port
+		} else if(arg == L"-p") { // host Port
 			++i;
 			if(i < wargc)
 				ygo::mainGame->ebJoinPort->setText(wargv[i]);
-			continue;
-		} else if(!std::wcscmp(wargv[i], L"-w")) { // host passWord
+		} else if(arg == L"-w") { // host passWord
 			++i;
 			if(i < wargc)
 				ygo::mainGame->ebJoinPass->setText(wargv[i]);
-			continue;
-		} else if(!std::wcscmp(wargv[i], L"-k")) { // Keep on return
+		} else if(arg == L"-k") { // Keep on return
 			ygo::mainGame->exit_on_return = false;
 			keep_on_return = true;
-		} else if(!std::wcscmp(wargv[i], L"--deck-category")) {
+		} else if(arg == L"--deck-category") {
 			++i;
 			if(i < wargc) {
 				deckCategorySpecified = true;
 				BufferIO::CopyWideString(wargv[i], ygo::mainGame->gameConf.lastcategory);
 			}
-		} else if(!std::wcscmp(wargv[i], L"-d")) { // Deck
+		} else if(arg == L"-d") { // Deck
 			++i;
 			if(!deckCategorySpecified)
 				ygo::mainGame->gameConf.lastcategory[0] = 0;
@@ -125,17 +106,17 @@ static int mymain(int wargc, wchar_t* wargv[]) {
 				ygo::mainGame->exit_on_return = !keep_on_return;
 				ygo::mainGame->OpenDeckBuilder(false);
 			}
-		} else if(!std::wcscmp(wargv[i], L"-c")) { // Create host
+		} else if(arg == L"-c") { // Create host
 			ygo::mainGame->exit_on_return = !keep_on_return;
 			ygo::mainGame->HideElement(ygo::mainGame->wMainMenu);
 			ClickButton(ygo::mainGame->btnHostConfirm);
 			break;
-		} else if(!std::wcscmp(wargv[i], L"-j")) { // Join host
+		} else if(arg == L"-j") { // Join host
 			ygo::mainGame->exit_on_return = !keep_on_return;
 			ygo::mainGame->HideElement(ygo::mainGame->wMainMenu);
 			ClickButton(ygo::mainGame->btnJoinHost);
 			break;
-		} else if(!std::wcscmp(wargv[i], L"-r")) { // Replay
+		} else if(arg == L"-r") { // Replay
 			ygo::mainGame->exit_on_return = !keep_on_return;
 			++i;
 			if(i < wargc) {
@@ -146,7 +127,7 @@ static int mymain(int wargc, wchar_t* wargv[]) {
 			if(ygo::mainGame->open_file)
 				ClickButton(ygo::mainGame->btnLoadReplay);
 			break;
-		} else if(!std::wcscmp(wargv[i], L"-s")) { // Single
+		} else if(arg == L"-s") { // Single
 			ygo::mainGame->exit_on_return = !keep_on_return;
 			++i;
 			if(i < wargc) {
@@ -157,6 +138,20 @@ static int mymain(int wargc, wchar_t* wargv[]) {
 			if(ygo::mainGame->open_file)
 				ClickButton(ygo::mainGame->btnLoadSinglePlay);
 			break;
+		} else if (i == 1) {
+			if (ygo::IsExtension(arg, L".ydk")) {
+				BufferIO::CopyWideString(arg, ygo::mainGame->open_file_name);
+				ygo::mainGame->exit_on_return = true;
+				ygo::mainGame->OpenDeckBuilder(true);
+				break;
+			} else if (ygo::IsExtension(arg, L".yrp")) {
+				ygo::mainGame->open_file = true;
+				BufferIO::CopyWideString(arg, ygo::mainGame->open_file_name);
+				ygo::mainGame->exit_on_return = true;
+				ClickButton(ygo::mainGame->btnReplayMode);
+				ClickButton(ygo::mainGame->btnLoadReplay);
+				break;
+			}
 		}
 	}
 	ygo::mainGame->MainLoop();
