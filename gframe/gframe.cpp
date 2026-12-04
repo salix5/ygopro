@@ -68,7 +68,7 @@ static int mymain(int wargc, wchar_t* wargv[]) {
 			if(i < wargc) {
 				char file[1024];
 				BufferIO::EncodeUTF8(wargv[i], file);
-				ygo::dataManager.LoadDB(file);
+				ygo::dataManager.LoadDatabase(file);
 			}
 		} else if(arg == L"-n") { // nickName
 			++i;
