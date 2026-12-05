@@ -80,7 +80,7 @@ void SingleMode::SinglePlayThread() {
 		return;
 	}
 	std::string script_path = "./single/" + filename;
-	if (!preload_script(pduel, script_path.c_str())) {
+	if (script_path.size() > 256 && !preload_script(pduel, script_path.c_str())) {
 		end_duel(pduel);
 		return;
 	}
