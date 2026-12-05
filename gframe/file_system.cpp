@@ -3,12 +3,16 @@
 
 namespace FileUtils {
 	FILE* mywfopen(const wchar_t* filename, const char* mode) {
-		char fname[1024]{};
 		std::mbstate_t state{};
-		std::wcsrtombs(fname, &filename, sizeof fname, &state);
-		if (filename != nullptr)
+		const wchar_t* src = filename;
+		size_t len = std::wcsrtombs(nullptr, &src, 0, &state);
+		if (len == static_cast<size_t>(-1))
 			return nullptr;
-		return std::fopen(fname, mode);
+		std::string result(len, '\0');
+		state = std::mbstate_t{};
+		src = filename;
+		std::wcsrtombs(result.data(), &src, len, &state);
+		return std::fopen(result.c_str(), mode);
 	}
 
 	void SafeFileName(wchar_t* wfile) {
