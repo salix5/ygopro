@@ -105,7 +105,7 @@ public:
 		std::string result(len, '\0');
 		state = std::mbstate_t{};
 		src = wstr.c_str();
-		std::wcsrtombs(&result[0], &src, len, &state);
+		std::wcsrtombs(result.data(), &src, len, &state);
 		return result;
 	}
 	// return: string length
@@ -132,7 +132,7 @@ public:
 		std::wstring result(len, L'\0');
 		state = std::mbstate_t{};
 		src = str.c_str();
-		std::mbsrtowcs(&result[0], &src, len, &state);
+		std::mbsrtowcs(result.data(), &src, len, &state);
 		return result;
 	}
 	// return: string length
