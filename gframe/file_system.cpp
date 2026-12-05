@@ -29,6 +29,18 @@ namespace FileUtils {
 		return std::filesystem::is_directory(path, ec);
 	}
 
+	bool IsSafeFilename(const std::filesystem::path& path) {
+		if (!path.has_filename())
+			return false;
+		if (path == "." || path == "..")
+			return false;
+		if (path.native().find(std::filesystem::path::value_type()) != path.native().npos)
+			return false;
+		if (path.has_parent_path())
+			return false;
+		return true;
+	}
+
 	bool MakeDir(const std::filesystem::path& path) {
 		std::error_code ec;
 		return std::filesystem::create_directory(path, ec);

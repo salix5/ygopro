@@ -9,6 +9,7 @@ namespace FileUtils {
 	void SafeFileName(wchar_t* wfile);
 	bool IsFileExists(const std::filesystem::path& path);
 	bool IsDirExists(const std::filesystem::path& path);
+	bool IsSafeFilename(const std::filesystem::path& path);
 	bool MakeDir(const std::filesystem::path& path);
 	bool Rename(const std::filesystem::path& oldpath, const std::filesystem::path& newpath);
 	bool DeleteDir(const std::filesystem::path& path);
