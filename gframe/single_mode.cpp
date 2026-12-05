@@ -2,6 +2,7 @@
 #include <thread>
 #include "single_mode.h"
 #include "duelclient.h"
+#include "file_system.h"
 #include "game.h"
 #include "data_manager.h"
 #include "../ocgcore/ocgapi.h"
@@ -75,7 +76,7 @@ void SingleMode::SinglePlayThread() {
 		const wchar_t* name = mainGame->lstSinglePlayList->getListItem(mainGame->lstSinglePlayList->getSelected());
 		filename = BufferIO::EncodeUTF8String(name);
 	}
-	if (filename.find_first_of("/\\") != std::string::npos || !IsExtension(filename, ".lua")) {
+	if (!FileUtils::IsSafeFilename(filename) || !IsExtension(filename, ".lua")) {
 		end_duel(pduel);
 		return;
 	}

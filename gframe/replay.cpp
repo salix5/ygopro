@@ -302,16 +302,15 @@ bool Replay::ReadInfo() {
 		return false;
 	if (pheader.base.flag & REPLAY_SINGLE_MODE) {
 		uint16_t slen = Read<uint16_t>();
-		char filename[256]{};
-		if (slen == 0 || slen > sizeof(filename) - 1)
+		if (slen == 0 || slen > 256)
 			return false;
-		if (!ReadData(filename, slen))
+		std::string filename(slen, '\0');
+		if (!ReadData(filename.data(), slen))
 			return false;
-		filename[slen] = 0;
-		if (std::strncmp(filename, "./single/", 9))
+		if (filename.compare(0, 9, "./single/") != 0)
 			return false;
-		script_name = filename + 9;
-		if (script_name.find_first_of(R"(/\)") != std::string::npos)
+		script_name = filename.substr(9);
+		if (!FileUtils::IsSafeFilename(script_name))
 			return false;
 	}
 	else {
