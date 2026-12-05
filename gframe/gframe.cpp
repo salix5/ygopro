@@ -60,7 +60,7 @@ static int mymain(const std::vector<std::wstring>& wargv) {
 
 	bool keep_on_return = false;
 	bool deckCategorySpecified = false;
-	for (int i = 1; i < wargc; ++i) {
+	for(int i = 1; i < wargc; ++i) {
 		if(wargv[i] == L"-e") { // extra database
 			++i;
 			if(i < wargc) {
