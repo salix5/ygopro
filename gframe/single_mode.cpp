@@ -75,7 +75,7 @@ void SingleMode::SinglePlayThread() {
 		const wchar_t* name = mainGame->lstSinglePlayList->getListItem(mainGame->lstSinglePlayList->getSelected());
 		filename = BufferIO::EncodeUTF8String(name);
 	}
-	if (filename.empty() || filename.find_first_of(R"(/\)") != std::string::npos) {
+	if (filename.find_first_of("/\\") != std::string::npos || filename.find('\0') != std::string::npos || !IsExtension(filename, ".lua")) {
 		end_duel(pduel);
 		return;
 	}
