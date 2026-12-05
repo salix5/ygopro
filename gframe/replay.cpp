@@ -121,7 +121,7 @@ bool Replay::SaveReplay(const wchar_t* base_name) {
 	wchar_t filename[256]{};
 	wchar_t path[256]{};
 	BufferIO::CopyWideString(base_name, filename);
-	FileUtils::SafeFileName(filename);
+	FileUtils::SanitizeFilename(filename);
 	if (myswprintf(path, L"./replay/%ls.yrp", filename) <= 0)
 		return false;
 	FILE* rfp = FileUtils::mywfopen(path, "wb");

@@ -6,7 +6,7 @@
 
 namespace FileUtils {
 	FILE* mywfopen(const wchar_t* filename, const char* mode);
-	void SafeFileName(wchar_t* wfile);
+	void SanitizeFilename(wchar_t* wfile);
 	bool IsFileExists(const std::filesystem::path& path);
 	bool IsDirExists(const std::filesystem::path& path);
 	bool MakeDir(const std::filesystem::path& path);

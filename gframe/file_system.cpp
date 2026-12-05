@@ -11,7 +11,7 @@ namespace FileUtils {
 		return std::fopen(fname, mode);
 	}
 
-	void SafeFileName(wchar_t* wfile) {
+	void SanitizeFilename(wchar_t* wfile) {
 		wchar_t* cursor = wfile;
 		while ((cursor = std::wcspbrk(cursor, L"<>:\"/\\|?*")) != nullptr) {
 			*cursor = L'_';

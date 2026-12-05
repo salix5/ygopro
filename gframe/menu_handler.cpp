@@ -291,7 +291,7 @@ bool MenuHandler::OnEvent(const irr::SEvent& event) {
 					break;
 				for (size_t i = 0; i < replay.decks.size(); ++i) {
 					BufferIO::CopyWideString(replay.players[Replay::GetDeckPlayer(i)].c_str(), namebuf[i]);
-					FileUtils::SafeFileName(namebuf[i]);
+					FileUtils::SanitizeFilename(namebuf[i]);
 				}
 				replay_filename[len - extension_len] = 0;
 				for (size_t i = 0; i < replay.decks.size(); ++i) {
