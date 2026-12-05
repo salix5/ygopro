@@ -1986,7 +1986,7 @@ void Game::CloseDuelWindow() {
 }
 void Game::OpenDeckBuilder(bool from_arg) {
 	if (from_arg) {
-		if (deckManager.LoadCurrentDeck(open_file_name, false)) {
+		if (deckManager.LoadCurrentDeck(open_file_name.c_str(), false)) {
 			std::filesystem::path p = open_file_name;
 			ebDeckname->setText(p.filename().wstring().c_str());
 		}

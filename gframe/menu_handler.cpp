@@ -204,7 +204,7 @@ bool MenuHandler::OnEvent(const irr::SEvent& event) {
 				int start_turn = 1;
 				if(game_->open_file) {
 					game_->open_file = false;
-					if (!ReplayMode::cur_replay.OpenReplay(game_->open_file_name)) {
+					if (!ReplayMode::cur_replay.OpenReplay(game_->open_file_name.c_str())) {
 						if (game_->exit_on_return)
 							game_->device->closeDevice();
 						break;

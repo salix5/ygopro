@@ -336,7 +336,7 @@ public:
 	bool is_siding{};
 	bool exit_on_return{ false };
 	bool open_file{ false };
-	wchar_t open_file_name[256]{};
+	std::wstring open_file_name;
 	bool bot_mode{ false };
 	bool bot_pending{ false };
 #ifdef _WIN32

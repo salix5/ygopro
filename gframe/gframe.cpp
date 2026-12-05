@@ -5,6 +5,7 @@
 #include <clocale>
 #include <cstdlib>
 #include <memory>
+#include <vector>
 #ifdef _WIN32
 #include <WinSock2.h>
 #include <windows.h>
@@ -26,7 +27,8 @@ void ClickButton(irr::gui::IGUIElement* btn) {
 	ygo::mainGame->device->postEventFromUser(event);
 }
 
-static int mymain(int wargc, wchar_t* wargv[]) {
+static int mymain(const std::vector<std::wstring>& wargv) {
+	const int wargc = static_cast<int>(wargv.size());
 #ifdef __APPLE__
 	ygo::Game::FixMacOSBundleWorkingDirectory();
 #endif //__APPLE__
@@ -59,62 +61,38 @@ static int mymain(int wargc, wchar_t* wargv[]) {
 	bool keep_on_return = false;
 	bool deckCategorySpecified = false;
 	for(int i = 1; i < wargc; ++i) {
-		if (std::wcslen(wargv[i]) >= std::size(ygo::mainGame->open_file_name))
-			break;
-		if (i == 1) {
-			if (ygo::IsExtension(wargv[i], L".ydk")) {
-				BufferIO::CopyWideString(wargv[i], ygo::mainGame->open_file_name);
-				ygo::mainGame->exit_on_return = true;
-				ygo::mainGame->OpenDeckBuilder(true);
-				break;
-			}
-			if (ygo::IsExtension(wargv[i], L".yrp")) {
-				ygo::mainGame->open_file = true;
-				BufferIO::CopyWideString(wargv[i], ygo::mainGame->open_file_name);
-				ygo::mainGame->exit_on_return = true;
-				ClickButton(ygo::mainGame->btnReplayMode);
-				ClickButton(ygo::mainGame->btnLoadReplay);
-				break;
-			}
-		}
-		if(!std::wcscmp(wargv[i], L"-e")) { // extra database
+		if(wargv[i] == L"-e") { // extra database
 			++i;
 			if(i < wargc) {
-				char file[1024];
-				BufferIO::EncodeUTF8(wargv[i], file);
-				ygo::dataManager.LoadDB(file);
+				std::string file = BufferIO::EncodeUTF8String(wargv[i]);
+				ygo::dataManager.LoadDatabase(file.c_str());
 			}
-			continue;
-		} else if(!std::wcscmp(wargv[i], L"-n")) { // nickName
+		} else if(wargv[i] == L"-n") { // nickName
 			++i;
 			if(i < wargc)
-				ygo::mainGame->ebNickName->setText(wargv[i]);
-			continue;
-		} else if(!std::wcscmp(wargv[i], L"-h")) { // Host address
+				ygo::mainGame->ebNickName->setText(wargv[i].c_str());
+		} else if(wargv[i] == L"-h") { // Host address
 			++i;
 			if(i < wargc)
-				ygo::mainGame->ebJoinHost->setText(wargv[i]);
-			continue;
-		} else if(!std::wcscmp(wargv[i], L"-p")) { // host Port
+				ygo::mainGame->ebJoinHost->setText(wargv[i].c_str());
+		} else if(wargv[i] == L"-p") { // host Port
 			++i;
 			if(i < wargc)
-				ygo::mainGame->ebJoinPort->setText(wargv[i]);
-			continue;
-		} else if(!std::wcscmp(wargv[i], L"-w")) { // host passWord
+				ygo::mainGame->ebJoinPort->setText(wargv[i].c_str());
+		} else if(wargv[i] == L"-w") { // host passWord
 			++i;
 			if(i < wargc)
-				ygo::mainGame->ebJoinPass->setText(wargv[i]);
-			continue;
-		} else if(!std::wcscmp(wargv[i], L"-k")) { // Keep on return
+				ygo::mainGame->ebJoinPass->setText(wargv[i].c_str());
+		} else if(wargv[i] == L"-k") { // Keep on return
 			ygo::mainGame->exit_on_return = false;
 			keep_on_return = true;
-		} else if(!std::wcscmp(wargv[i], L"--deck-category")) {
+		} else if(wargv[i] == L"--deck-category") {
 			++i;
 			if(i < wargc) {
 				deckCategorySpecified = true;
 				BufferIO::CopyWideString(wargv[i], ygo::mainGame->gameConf.lastcategory);
 			}
-		} else if(!std::wcscmp(wargv[i], L"-d")) { // Deck
+		} else if(wargv[i] == L"-d") { // Deck
 			++i;
 			if(!deckCategorySpecified)
 				ygo::mainGame->gameConf.lastcategory[0] = 0;
@@ -125,38 +103,52 @@ static int mymain(int wargc, wchar_t* wargv[]) {
 				ygo::mainGame->exit_on_return = !keep_on_return;
 				ygo::mainGame->OpenDeckBuilder(false);
 			}
-		} else if(!std::wcscmp(wargv[i], L"-c")) { // Create host
+		} else if(wargv[i] == L"-c") { // Create host
 			ygo::mainGame->exit_on_return = !keep_on_return;
 			ygo::mainGame->HideElement(ygo::mainGame->wMainMenu);
 			ClickButton(ygo::mainGame->btnHostConfirm);
 			break;
-		} else if(!std::wcscmp(wargv[i], L"-j")) { // Join host
+		} else if(wargv[i] == L"-j") { // Join host
 			ygo::mainGame->exit_on_return = !keep_on_return;
 			ygo::mainGame->HideElement(ygo::mainGame->wMainMenu);
 			ClickButton(ygo::mainGame->btnJoinHost);
 			break;
-		} else if(!std::wcscmp(wargv[i], L"-r")) { // Replay
+		} else if(wargv[i] == L"-r") { // Replay
 			ygo::mainGame->exit_on_return = !keep_on_return;
 			++i;
 			if(i < wargc) {
 				ygo::mainGame->open_file = true;
-				BufferIO::CopyWideString(wargv[i], ygo::mainGame->open_file_name);
+				ygo::mainGame->open_file_name = wargv[i];
 			}
 			ClickButton(ygo::mainGame->btnReplayMode);
 			if(ygo::mainGame->open_file)
 				ClickButton(ygo::mainGame->btnLoadReplay);
 			break;
-		} else if(!std::wcscmp(wargv[i], L"-s")) { // Single
+		} else if(wargv[i] == L"-s") { // Single
 			ygo::mainGame->exit_on_return = !keep_on_return;
 			++i;
 			if(i < wargc) {
 				ygo::mainGame->open_file = true;
-				BufferIO::CopyWideString(wargv[i], ygo::mainGame->open_file_name);
+				ygo::mainGame->open_file_name = wargv[i];
 			}
 			ClickButton(ygo::mainGame->btnSingleMode);
 			if(ygo::mainGame->open_file)
 				ClickButton(ygo::mainGame->btnLoadSinglePlay);
 			break;
+		} else if (i == 1) {
+			if (ygo::IsExtension(wargv[i], L".ydk")) {
+				ygo::mainGame->open_file_name = wargv[i];
+				ygo::mainGame->exit_on_return = true;
+				ygo::mainGame->OpenDeckBuilder(true);
+				break;
+			} else if (ygo::IsExtension(wargv[i], L".yrp")) {
+				ygo::mainGame->open_file = true;
+				ygo::mainGame->open_file_name = wargv[i];
+				ygo::mainGame->exit_on_return = true;
+				ClickButton(ygo::mainGame->btnReplayMode);
+				ClickButton(ygo::mainGame->btnLoadReplay);
+				break;
+			}
 		}
 	}
 	ygo::mainGame->MainLoop();
@@ -178,7 +170,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
 	});
 	if(!wargv)
 		return EXIT_FAILURE;
-	return mymain(wargc, wargv.get());
+	return mymain(std::vector<std::wstring>(wargv.get(), wargv.get() + wargc));
 }
 
 #else
@@ -193,11 +185,7 @@ int main(int argc, char* argv[]) {
 	wide_arguments.reserve(argc);
 	for(int i = 0; i < argc; ++i)
 		wide_arguments.push_back(BufferIO::DecodeUTF8String(argv[i]));
-	std::vector<wchar_t*> wargv;
-	wargv.reserve(argc);
-	for(auto& argument : wide_arguments)
-		wargv.push_back(argument.data());
-	return mymain(argc, wargv.data());
+	return mymain(wide_arguments);
 }
 
 #endif //_WIN32
