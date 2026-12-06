@@ -2,6 +2,7 @@
 #define SINGLE_MODE_H
 
 #include <cstdint>
+#include <string_view>
 
 namespace ygo {
 
@@ -12,7 +13,8 @@ public:
 	static void SetResponse(unsigned char* resp, unsigned int len);
 	static void SinglePlayThread();
 	static bool SinglePlayAnalyze(unsigned char* msg, unsigned int len);
-	
+	static bool IsSingleScript(std::string_view script_name);
+
 	static void SinglePlayRefresh(int flag = 0xf81fff);
 	static void SingleRefreshLocation(int player, int location, int flag);
 	static void SinglePlayRefreshHand(int player, int flag = 0x781fff);

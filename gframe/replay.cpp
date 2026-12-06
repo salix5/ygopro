@@ -4,6 +4,7 @@
 #include "deck.h"
 #include "file_system.h"
 #include "deck_manager.h"
+#include "single_mode.h"
 
 #define LZMA_API_STATIC
 #include <lzma.h>
@@ -311,7 +312,7 @@ bool Replay::ReadInfo() {
 		if (std::strncmp(filename, "./single/", 9))
 			return false;
 		script_name = filename + 9;
-		if (script_name.find_first_of(R"(/\)") != std::string::npos)
+		if (!SingleMode::IsSingleScript(script_name))
 			return false;
 	}
 	else {
