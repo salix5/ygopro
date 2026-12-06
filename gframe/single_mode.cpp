@@ -67,20 +67,20 @@ void SingleMode::SinglePlayThread() {
 	mainGame->dInfo.turn = 0;
 	if(mainGame->chkSinglePlayReturnDeckTop->isChecked())
 		opt |= DUEL_RETURN_DECK_TOP;
-	std::string filename;
+	std::string script_name;
 	if (mainGame->open_file) {
 		mainGame->open_file = false;
-		filename = BufferIO::EncodeUTF8String(mainGame->open_file_name);
+		script_name = BufferIO::EncodeUTF8String(mainGame->open_file_name);
 	} else {
 		const wchar_t* name = mainGame->lstSinglePlayList->getListItem(mainGame->lstSinglePlayList->getSelected());
-		filename = BufferIO::EncodeUTF8String(name);
+		script_name = BufferIO::EncodeUTF8String(name);
 	}
-	if (filename.find_first_of("/\\") != std::string::npos || !IsExtension(filename, ".lua")) {
+	if (script_name.find_first_of("/\\") != std::string::npos || !IsExtension(script_name, ".lua")) {
 		end_duel(pduel);
 		return;
 	}
-	std::string script_path = "./single/" + filename;
-	if (script_path.size() > 255 || !preload_script(pduel, script_path.c_str())) {
+	std::string full_path = "./single/" + script_name;
+	if (full_path.size() > 255 || !preload_script(pduel, full_path.c_str())) {
 		end_duel(pduel);
 		return;
 	}
@@ -119,8 +119,8 @@ void SingleMode::SinglePlayThread() {
 	last_replay.WriteInt32(start_hand, false);
 	last_replay.WriteInt32(draw_count, false);
 	last_replay.WriteInt32(opt, false);
-	last_replay.Write<uint16_t>(script_path.size(), false);
-	last_replay.WriteData(script_path.c_str(), script_path.size(), false);
+	last_replay.Write<uint16_t>(full_path.size(), false);
+	last_replay.WriteData(full_path.c_str(), full_path.size(), false);
 	last_replay.Flush();
 	start_duel(pduel, opt);
 	while (is_continuing) {
