@@ -78,7 +78,7 @@ void SingleMode::SinglePlayThread() {
 		const wchar_t* name = mainGame->lstSinglePlayList->getListItem(mainGame->lstSinglePlayList->getSelected());
 		script_name = BufferIO::EncodeUTF8String(name);
 	}
-	if (script_name.find_first_of("/\\") != std::string::npos || !IsExtension(script_name, ".lua")) {
+	if (!IsSingleScript(script_name)) {
 		end_duel(pduel);
 		pduel = 0;
 		return;
@@ -813,6 +813,9 @@ bool SingleMode::SinglePlayAnalyze(unsigned char* msg, unsigned int len) {
 		}
 	}
 	return is_continuing;
+}
+bool SingleMode::IsSingleScript(std::string_view script_name) {
+	return script_name.find_first_of("/\\") == std::string::npos && IsExtension(script_name, ".lua");
 }
 void SingleMode::SinglePlayRefresh(int flag) {
 	std::vector<unsigned char> queryBuffer;
