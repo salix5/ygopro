@@ -1605,8 +1605,11 @@ void TagDuel::TimeConfirm(DuelPlayer* dp) {
 	if(time_elapsed < 10)
 		time_elapsed = 0;
 }
-int TagDuel::WriteUpdateData(int player, int location, unsigned int flag, unsigned char*& qbuf, int use_cache) {
+int TagDuel::WriteUpdateData(int player, int location, unsigned int flag, std::vector<uint8_t>& buffer, int use_cache) {
 	flag |= (QUERY_CODE | QUERY_POSITION);
+	auto bufferSize = query_field_card(pduel, player, location, flag, nullptr, use_cache);
+	buffer.resize(3 + bufferSize);
+	auto qbuf = buffer.data();
 	BufferIO::Write<uint8_t>(qbuf, MSG_UPDATE_DATA);
 	BufferIO::Write<uint8_t>(qbuf, player);
 	BufferIO::Write<uint8_t>(qbuf, location);
@@ -1614,12 +1617,12 @@ int TagDuel::WriteUpdateData(int player, int location, unsigned int flag, unsign
 	return len;
 }
 void TagDuel::RefreshMzone(int player, int flag, int use_cache) {
-	std::array<unsigned char, SIZE_QUERY_BUFFER> query_buffer;
-	auto qbuf = query_buffer.data();
-	auto len = WriteUpdateData(player, LOCATION_MZONE, flag, qbuf, use_cache);
+	std::vector<uint8_t> query_buffer;
+	auto len = WriteUpdateData(player, LOCATION_MZONE, flag, query_buffer, use_cache);
 	std::vector<std::pair<unsigned char*, int>> hidden_segments;
 	int pid = (player == 0) ? 0 : 2;
 	int qlen = 0;
+	auto qbuf = query_buffer.data() + 3;
 	while(qlen < len) {
 		int clen = BufferIO::Read<int32_t>(qbuf);
 		qlen += clen;
@@ -1643,12 +1646,12 @@ void TagDuel::RefreshMzone(int player, int flag, int use_cache) {
 		NetServer::ReSendToPlayer(*pit);
 }
 void TagDuel::RefreshSzone(int player, int flag, int use_cache) {
-	std::array<unsigned char, SIZE_QUERY_BUFFER> query_buffer;
-	auto qbuf = query_buffer.data();
-	auto len = WriteUpdateData(player, LOCATION_SZONE, flag, qbuf, use_cache);
+	std::vector<uint8_t> query_buffer;
+	auto len = WriteUpdateData(player, LOCATION_SZONE, flag, query_buffer, use_cache);
 	std::vector<std::pair<unsigned char*, int>> hidden_segments;
 	int pid = (player == 0) ? 0 : 2;
 	int qlen = 0;
+	auto qbuf = query_buffer.data() + 3;
 	while(qlen < len) {
 		int clen = BufferIO::Read<int32_t>(qbuf);
 		qlen += clen;
@@ -1672,11 +1675,11 @@ void TagDuel::RefreshSzone(int player, int flag, int use_cache) {
 		NetServer::ReSendToPlayer(*pit);
 }
 void TagDuel::RefreshHand(int player, int flag, int use_cache) {
-	std::array<unsigned char, SIZE_QUERY_BUFFER> query_buffer;
-	auto qbuf = query_buffer.data();
-	auto len = WriteUpdateData(player, LOCATION_HAND, flag, qbuf, use_cache);
+	std::vector<uint8_t> query_buffer;
+	auto len = WriteUpdateData(player, LOCATION_HAND, flag, query_buffer, use_cache);
 	NetServer::SendBufferToPlayer(cur_player[player], STOC_GAME_MSG, query_buffer.data(), len + 3);
 	int qlen = 0;
+	auto qbuf = query_buffer.data() + 3;
 	while(qlen < len) {
 		int slen = BufferIO::Read<int32_t>(qbuf);
 		qlen += slen;
@@ -1694,9 +1697,8 @@ void TagDuel::RefreshHand(int player, int flag, int use_cache) {
 		NetServer::ReSendToPlayer(*pit);
 }
 void TagDuel::RefreshGrave(int player, int flag, int use_cache) {
-	std::array<unsigned char, SIZE_QUERY_BUFFER> query_buffer;
-	auto qbuf = query_buffer.data();
-	auto len = WriteUpdateData(player, LOCATION_GRAVE, flag, qbuf, use_cache);
+	std::vector<uint8_t> query_buffer;
+	auto len = WriteUpdateData(player, LOCATION_GRAVE, flag, query_buffer, use_cache);
 	NetServer::SendBufferToPlayer(players[0], STOC_GAME_MSG, query_buffer.data(), len + 3);
 	NetServer::ReSendToPlayer(players[1]);
 	NetServer::ReSendToPlayer(players[2]);
@@ -1705,9 +1707,8 @@ void TagDuel::RefreshGrave(int player, int flag, int use_cache) {
 		NetServer::ReSendToPlayer(*pit);
 }
 void TagDuel::RefreshExtra(int player, int flag, int use_cache) {
-	std::array<unsigned char, SIZE_QUERY_BUFFER> query_buffer;
-	auto qbuf = query_buffer.data();
-	auto len = WriteUpdateData(player, LOCATION_EXTRA, flag, qbuf, use_cache);
+	std::vector<uint8_t> query_buffer;
+	auto len = WriteUpdateData(player, LOCATION_EXTRA, flag, query_buffer, use_cache);
 	NetServer::SendBufferToPlayer(cur_player[player], STOC_GAME_MSG, query_buffer.data(), len + 3);
 }
 void TagDuel::RefreshSingle(int player, int location, int sequence, int flag) {

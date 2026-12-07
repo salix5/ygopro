@@ -43,7 +43,7 @@ public:
 
 	static uint32_t MessageHandler(intptr_t fduel, uint32_t type);
 private:
-	int WriteUpdateData(int player, int location, unsigned int flag, unsigned char*& qbuf, int use_cache);
+	int WriteUpdateData(int player, int location, unsigned int flag, std::vector<uint8_t>& buffer, int use_cache);
 	
 protected:
 	DuelPlayer* players[2]{};
