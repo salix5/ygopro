@@ -1712,8 +1712,9 @@ void TagDuel::RefreshExtra(int player, int flag, int use_cache) {
 }
 void TagDuel::RefreshSingle(int player, int location, int sequence, int flag) {
 	flag |= (QUERY_CODE | QUERY_POSITION);
-	unsigned char query_buffer[0x1000];
-	auto qbuf = query_buffer;
+	size_t bufferSize = query_card(pduel, player, location, sequence, flag, nullptr, 0);
+	std::vector<uint8_t> query_buffer(4 + bufferSize);
+	auto qbuf = query_buffer.data();
 	BufferIO::Write<uint8_t>(qbuf, MSG_UPDATE_CARD);
 	BufferIO::Write<uint8_t>(qbuf, player);
 	BufferIO::Write<uint8_t>(qbuf, location);
@@ -1721,7 +1722,7 @@ void TagDuel::RefreshSingle(int player, int location, int sequence, int flag) {
 	int len = query_card(pduel, player, location, sequence, flag, qbuf, 0);
 	int pid = (player == 0) ? 0 : 2;
 	if (len <= LEN_HEADER) {
-		NetServer::SendBufferToPlayer(players[pid], STOC_GAME_MSG, query_buffer, len + 4);
+		NetServer::SendBufferToPlayer(players[pid], STOC_GAME_MSG, query_buffer.data(), len + 4);
 		NetServer::ReSendToPlayer(players[pid + 1]);
 		return;
 	}
@@ -1731,7 +1732,7 @@ void TagDuel::RefreshSingle(int player, int location, int sequence, int flag) {
 		hide_code = NetServer::ShouldHideFacedownCode(position);
 		position = NetServer::StripRevealFlag(qbuf, 12);
 	}
-	NetServer::SendBufferToPlayer(players[pid], STOC_GAME_MSG, query_buffer, len + 4);
+	NetServer::SendBufferToPlayer(players[pid], STOC_GAME_MSG, query_buffer.data(), len + 4);
 	NetServer::ReSendToPlayer(players[pid + 1]);
 	if (hide_code) {
 		BufferIO::Write<int32_t>(qbuf, 16);
@@ -1741,7 +1742,7 @@ void TagDuel::RefreshSingle(int player, int location, int sequence, int flag) {
 		len = 16;
 	}
 	pid = 2 - pid;
-	NetServer::SendBufferToPlayer(players[pid], STOC_GAME_MSG, query_buffer, len + 4);
+	NetServer::SendBufferToPlayer(players[pid], STOC_GAME_MSG, query_buffer.data(), len + 4);
 	NetServer::ReSendToPlayer(players[pid + 1]);
 	for(auto pit = observers.begin(); pit != observers.end(); ++pit)
 		NetServer::ReSendToPlayer(*pit);

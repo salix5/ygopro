@@ -1589,15 +1589,16 @@ void SingleDuel::RefreshExtra(int player, int flag, int use_cache) {
 }
 void SingleDuel::RefreshSingle(int player, int location, int sequence, int flag) {
 	flag |= (QUERY_CODE | QUERY_POSITION);
-	unsigned char query_buffer[0x1000];
-	auto qbuf = query_buffer;
+	size_t bufferSize = query_card(pduel, player, location, sequence, flag, nullptr, 0);
+	std::vector<unsigned char> query_buffer(4 + bufferSize);
+	auto qbuf = query_buffer.data();
 	BufferIO::Write<uint8_t>(qbuf, MSG_UPDATE_CARD);
 	BufferIO::Write<uint8_t>(qbuf, player);
 	BufferIO::Write<uint8_t>(qbuf, location);
 	BufferIO::Write<uint8_t>(qbuf, sequence);
 	int len = query_card(pduel, player, location, sequence, flag, qbuf, 0);
 	if (len <= LEN_HEADER) {
-		NetServer::SendBufferToPlayer(players[player], STOC_GAME_MSG, query_buffer, len + 4);
+		NetServer::SendBufferToPlayer(players[player], STOC_GAME_MSG, query_buffer.data(), len + 4);
 		return;
 	}
 	auto position = GetPosition(qbuf, 12);
@@ -1606,7 +1607,7 @@ void SingleDuel::RefreshSingle(int player, int location, int sequence, int flag)
 		hide_code = NetServer::ShouldHideFacedownCode(position);
 		position = NetServer::StripRevealFlag(qbuf, 12);
 	}
-	NetServer::SendBufferToPlayer(players[player], STOC_GAME_MSG, query_buffer, len + 4);
+	NetServer::SendBufferToPlayer(players[player], STOC_GAME_MSG, query_buffer.data(), len + 4);
 	if (hide_code) {
 		BufferIO::Write<int32_t>(qbuf, 16);
 		BufferIO::Write<uint32_t>(qbuf, QUERY_CODE | QUERY_POSITION);
@@ -1614,7 +1615,7 @@ void SingleDuel::RefreshSingle(int player, int location, int sequence, int flag)
 		// keep the 4 bytes position data
 		len = 16;
 	}
-	NetServer::SendBufferToPlayer(players[1 - player], STOC_GAME_MSG, query_buffer, len + 4);
+	NetServer::SendBufferToPlayer(players[1 - player], STOC_GAME_MSG, query_buffer.data(), len + 4);
 	for (auto pit = observers.begin(); pit != observers.end(); ++pit)
 		NetServer::ReSendToPlayer(*pit);
 }

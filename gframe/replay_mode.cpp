@@ -895,9 +895,10 @@ inline void ReplayMode::ReplayRefreshExtra(int player, int flag) {
 	ReplayRefreshLocation(player, LOCATION_EXTRA, flag);
 }
 void ReplayMode::ReplayRefreshSingle(int player, int location, int sequence, int flag) {
-	unsigned char queryBuffer[0x1000];
-	/*int len = */query_card(pduel, player, location, sequence, flag, queryBuffer, 0);
-	mainGame->dField.UpdateCard(mainGame->LocalPlayer(player), location, sequence, queryBuffer);
+	size_t bufferSize = query_card(pduel, player, location, sequence, flag, nullptr, 0);
+	std::vector<uint8_t> queryBuffer(bufferSize);
+	/*int len = */query_card(pduel, player, location, sequence, flag, queryBuffer.data(), 0);
+	mainGame->dField.UpdateCard(mainGame->LocalPlayer(player), location, sequence, queryBuffer.data());
 }
 void ReplayMode::ReplayReload() {
 	std::vector<unsigned char> queryBuffer;
