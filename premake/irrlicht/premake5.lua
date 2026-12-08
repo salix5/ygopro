@@ -20,14 +20,6 @@ project "irrlicht"
     filter "configurations:Debug"
         defines "_DEBUG"
 
-    filter { "system:windows" }
-        defines { "IRR_COMPILE_WITH_DX9_DEV_PACK" }
-        if USE_DXSDK then
-            includedirs { "$(DXSDK_DIR)Include" }
-        else
-            defines { "NO_IRR_COMPILE_WITH_DIRECT3D_9_" }
-        end
-
     filter { "system:macosx" }
         defines { "GL_SILENCE_DEPRECATION" }
         files {
