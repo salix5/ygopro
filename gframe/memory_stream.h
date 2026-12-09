@@ -8,7 +8,7 @@ namespace ygo {
 	class MemoryStream final : public irr::io::IReadFile {
 	public:
 		//! Constructor
-		MemoryStream(const void* memory, size_t len, const irr::io::path& fileName);
+		MemoryStream(const void* memory, size_t len, const char* fileName);
 
 		//! returns how much was read
 		size_t read(void* buffer, size_t sizeToRead) override;
