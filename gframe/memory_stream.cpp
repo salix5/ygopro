@@ -3,7 +3,7 @@
 
 namespace ygo {
 
-MemoryStream::MemoryStream(const void* memory, size_t len, const irr::io::path& fileName)
+MemoryStream::MemoryStream(const void* memory, size_t len, const char* fileName)
 	: buffer_(static_cast<const uint8_t*>(memory)),
 	len_(len > static_cast<size_t>(LONG_MAX) ? static_cast<size_t>(LONG_MAX) : len),
 	pos_(0),
