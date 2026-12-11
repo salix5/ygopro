@@ -101,12 +101,12 @@ project "YGOPro"
     filter { "system:windows", "action:vs*", "configurations:Release" }
         ignoredefaultlibraries { "libucrt" }
         links { "ucrt" }
-        links { "jpeg", "libpng16", "libzs" }
+        links { "jpeg", "libpng16", "libzs", "physfs-static" }
 
     filter { "system:windows", "action:vs*", "configurations:Debug" }
         ignoredefaultlibraries { "libucrtd" }
         links { "ucrtd" }
-        links { "jpeg", "libpng16d", "libzsd" }
+        links { "jpeg", "libpng16d", "libzsd", "physfs-static" }
     
     filter { "action:gmake" }
-        links { "jpeg", "png", "z" }
+        links { "jpeg", "png", "z", "physfs" }

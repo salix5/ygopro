@@ -6,6 +6,7 @@
 #include <cstdlib>
 #include <memory>
 #include <vector>
+#include <physfs.h>
 #ifdef _WIN32
 #include <WinSock2.h>
 #include <windows.h>
@@ -28,6 +29,7 @@ void ClickButton(irr::gui::IGUIElement* btn) {
 }
 
 static int mymain(const std::vector<std::wstring>& wargv) {
+	PHYSFS_init(nullptr);
 	const int wargc = static_cast<int>(wargv.size());
 #ifdef __APPLE__
 	ygo::Game::FixMacOSBundleWorkingDirectory();
@@ -152,6 +154,7 @@ static int mymain(const std::vector<std::wstring>& wargv) {
 		}
 	}
 	ygo::mainGame->MainLoop();
+	PHYSFS_deinit();
 #ifdef _WIN32
 	WSACleanup();
 #else
