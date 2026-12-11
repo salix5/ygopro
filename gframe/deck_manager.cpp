@@ -374,31 +374,17 @@ void DeckManager::GetDeckFile(wchar_t* ret, int category_index, const wchar_t* c
 }
 bool DeckManager::LoadCurrentDeck(const wchar_t* file, bool is_packlist) {
 	current_deck.clear();
-	if (!file[0])
+	std::string utf8_name = BufferIO::EncodeUTF8String(file);
+	if (utf8_name.empty())
 		return false;
-	char deckBuffer[MAX_YDK_SIZE]{};
-	FILE* fp = FileUtils::mywfopen(file, "rb");
-	if (fp) {
-		size_t size = std::fread(deckBuffer, 1, sizeof deckBuffer, fp);
-		std::fclose(fp);
-		if (size >= sizeof deckBuffer)
-			return false;
+	auto content = FileUtils::ReadLocalFile(utf8_name.c_str(), MAX_YDK_SIZE);
+	if (!content && is_packlist) {
+		content = FileUtils::ReadVirtualFile(utf8_name.c_str(), MAX_YDK_SIZE);
 	}
-	else if (is_packlist) {
-		char utf8_file[256]{};
-		if (BufferIO::EncodeUTF8(file, utf8_file) <= 0)
-			return false;
-		auto reader = dataManager.IrrFileSystem->createAndOpenFile(utf8_file);
-		if (!reader)
-			return false;
-		size_t size = reader->read(deckBuffer, sizeof deckBuffer);
-		reader->drop();
-		if (size >= sizeof deckBuffer)
-			return false;
-	}
-	else
+	if (!content) {
 		return false;
-	LoadDeckFromStream(current_deck, deckBuffer, is_packlist);
+	}
+	LoadDeckFromStream(current_deck, std::string_view(reinterpret_cast<char*>(content->data()), content->size()), is_packlist);
 	return true;
 }
 bool DeckManager::LoadCurrentDeck(int category_index, const wchar_t* category_name, const wchar_t* deckname) {

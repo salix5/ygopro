@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <thread>
 #include <chrono>
+#include <physfs.h>
 #ifdef _WIN32
 #include <windows.h>
 #include <timeapi.h>
@@ -104,12 +105,10 @@ bool Game::Initialize() {
 	driver = device->getVideoDriver();
 	driver->setTextureCreationFlag(irr::video::ETCF_CREATE_MIP_MAPS, false);
 	driver->setTextureCreationFlag(irr::video::ETCF_OPTIMIZED_FOR_QUALITY, true);
-	imageManager.SetDevice(device);
-	if(!imageManager.Initial()) {
+	if (!imageManager.Initial(device)) {
 		ErrorLog("Failed to load textures!");
 		return false;
 	}
-	dataManager.IrrFileSystem = device->getFileSystem();
 	if(!dataManager.LoadDatabase("cards.cdb")) {
 		std::string errmsg = "Failed to load card database (cards.cdb)! ";
 		errmsg.append(dataManager.errmsg);
@@ -1270,7 +1269,8 @@ std::wstring Game::SetStaticText(irr::gui::IGUIStaticText* pControl, irr::u32 cW
 	return result;
 }
 void Game::LoadExpansions() {
-	FileUtils::TraversalDir("expansions", [](const std::filesystem::path& fpath, bool isdir) {
+	std::vector<std::string> archives;
+	FileUtils::TraversalDir("expansions", [&archives](const std::filesystem::path& fpath, bool isdir) {
 		if (isdir)
 			return;
 		auto ext = fpath.extension().u8string();
@@ -1289,49 +1289,146 @@ void Game::LoadExpansions() {
 			return;
 		}
 		if (IsExtension(ext, ".zip") || IsExtension(ext, ".ypk")) {
-			dataManager.IrrFileSystem->addFileArchive(fpath.u8string().c_str(), false, false, irr::io::EFAT_ZIP);
+			archives.push_back(fpath.u8string());
 			return;
 		}
 	});
-	for(irr::u32 i = 0; i < dataManager.IrrFileSystem->getFileArchiveCount(); ++i) {
-		auto archive = dataManager.IrrFileSystem->getFileArchive(i)->getFileList();
-		for(irr::u32 j = 0; j < archive->getFileCount(); ++j) {
-			const char* name = archive->getFullFileName(j).c_str();
-			if (IsExtension(name, ".cdb")) {
-				if (!dataManager.LoadDB(name)) {
-					std::string errmsg = "Warning: Failed to load DB file in expansion archive (";
-					errmsg.append(dataManager.IrrFileSystem->getFileArchive(i)->getArchiveName().c_str());
-					errmsg.append(" : ");
-					errmsg.append(name);
-					errmsg.append(")! ");
-					errmsg.append(dataManager.errmsg);
-					ErrorLog(errmsg.c_str());
+	std::sort(archives.begin(), archives.end());
+
+	struct EnumerateContext {
+		PHYSFS_EnumerateCallback self{};
+		size_t count{};
+		const size_t maxCount{ 10000 };
+		int depth{};
+		const int maxDepth{ 5 };
+		bool aborted{ false };
+	};
+	constexpr const char* mountPoint = "__temp";
+	PHYSFS_EnumerateCallback archiveCallback = [](void* data, const char* origdir, const char* fname) {
+		auto getLastError = []() {
+			const char* err = PHYSFS_getErrorByCode(PHYSFS_getLastErrorCode());
+			return err ? err : "Unknown";
+		};
+		auto* ctx = static_cast<EnumerateContext*>(data);
+		if (ctx->count + 1 > ctx->maxCount) {
+			ctx->aborted = true;
+			std::string log = "Warning: Max file count reached in " + std::string(origdir);
+			mainGame->ErrorLog(log.c_str());
+			return PHYSFS_ENUM_ERROR;
+		}
+		ctx->count++;
+
+		std::string filename(fname);
+		std::string fullPath = (origdir[0] == '\0')
+			? filename
+			: std::string(origdir) + "/" + filename;
+		PHYSFS_Stat stat{};
+		if (!PHYSFS_stat(fullPath.c_str(), &stat)) {
+			ctx->aborted = true;
+			std::string log = "Warning: stat failed in " + fullPath + " (" + getLastError() + ")";
+			mainGame->ErrorLog(log.c_str());
+			return PHYSFS_ENUM_ERROR;
+		}
+
+		if (stat.filetype == PHYSFS_FILETYPE_DIRECTORY) {
+			if (ctx->depth + 1 > ctx->maxDepth) {
+				return PHYSFS_ENUM_OK;
+			}
+			ctx->depth++;
+			int res = PHYSFS_enumerate(fullPath.c_str(), ctx->self, data);
+			ctx->depth--;
+			if (!res) {
+				if (!ctx->aborted) {
+					ctx->aborted = true;
+					std::string log = "Warning: Failed to enumerate directory " + fullPath + " (" + getLastError() + ")";
+					mainGame->ErrorLog(log.c_str());
 				}
-				continue;
+				return PHYSFS_ENUM_ERROR;
 			}
-			if (IsExtension(name, ".conf")) {
-				dataManager.LoadStringsFromArchive(name);
-				continue;
+			return PHYSFS_ENUM_OK;
+		}
+		if (stat.filetype != PHYSFS_FILETYPE_REGULAR) {
+			return PHYSFS_ENUM_OK;
+		}
+
+		if (IsExtension(filename, ".cdb")) {
+			auto content = FileUtils::ReadVirtualFile(fullPath.c_str(), DataManager::MAX_DATABASE_SIZE);
+			if (!content) {
+				ctx->aborted = true;
+				std::string log = "Warning: Failed to read database file " + fullPath;
+				mainGame->ErrorLog(log.c_str());
+				return PHYSFS_ENUM_ERROR;
 			}
-			if (strncmp(name, "pack/", 5) == 0 && IsExtension(name, ".ydk")) {
-				wchar_t fname[1024];
-				int len = BufferIO::DecodeUTF8(name, fname);
-				// TODO: zip file may contain non-UTF8 file name. DecodeUTF8 can't parse it and returns 0.
-				if (!len) {
-					std::string errmsg = "Warning: Failed to decode deck file name in expansion archive (";
-					errmsg.append(dataManager.IrrFileSystem->getFileArchive(i)->getArchiveName().c_str());
-					errmsg.append(" : ");
-					errmsg.append(name);
-					errmsg.append(")! Please make sure the file name is UTF-8 encoded in the archive.");
-					ErrorLog(errmsg.c_str());
-					continue;
-				}
-				deckBuilder.expansionPacks.push_back(fname);
-				continue;
+			if (!dataManager.LoadDBFromBuffer(*content)) {
+				ctx->aborted = true;
+				std::string log = "Warning: Failed to load database file " + fullPath + " (" + dataManager.errmsg + ")";
+				mainGame->ErrorLog(log.c_str());
+				return PHYSFS_ENUM_ERROR;
 			}
-		}	
+			return PHYSFS_ENUM_OK;
+		}
+
+		if (IsExtension(filename, ".conf")) {
+			auto content = FileUtils::ReadVirtualFile(fullPath.c_str(), DataManager::MAX_CONFIG_SIZE);
+			if (!content) {
+				std::string log = "Warning: Failed to load config file " + fullPath;
+				mainGame->ErrorLog(log.c_str());
+				return PHYSFS_ENUM_OK;
+			}
+			dataManager.LoadStringsFromBuffer(std::string_view(reinterpret_cast<char*>(content->data()), content->size()));
+			return PHYSFS_ENUM_OK;
+		}
+
+		if (ctx->depth == 1 && std::string_view(origdir) == "__temp/script" && IsExtension(filename, ".lua")) {
+			int len;
+			if (!DataManager::VirtualScriptReader(fullPath.c_str(), &len)) {
+				ctx->aborted = true;
+				std::string log = "Warning: Failed to load script file " + fullPath;
+				mainGame->ErrorLog(log.c_str());
+				return PHYSFS_ENUM_ERROR;
+			}
+			return PHYSFS_ENUM_OK;
+		}
+
+		return PHYSFS_ENUM_OK;
+	};
+
+	auto getLastError = []() {
+		const char* err = PHYSFS_getErrorByCode(PHYSFS_getLastErrorCode());
+		return err ? err : "Unknown";
+	};
+	std::vector<std::string> validArchives;
+	validArchives.reserve(archives.size());
+	for (const auto& archivePath : archives) {
+		if (!PHYSFS_mount(archivePath.c_str(), mountPoint, 1)) {
+			std::string log = "Warning: Failed to mount archive " + archivePath + " (" + getLastError() + ")";
+			ErrorLog(log.c_str());
+			continue;
+		}
+		EnumerateContext ctx;
+		ctx.self = archiveCallback;
+		int res = PHYSFS_enumerate(mountPoint, archiveCallback, &ctx);
+		if (!res) {
+			std::string log = "Warning: Failed to enumerate archive " + archivePath;
+			ErrorLog(log.c_str());
+		}
+		if (!PHYSFS_unmount(archivePath.c_str())) {
+			std::string log = "Warning: Failed to unmount archive " + archivePath + " (" + getLastError() + ")";
+			ErrorLog(log.c_str());
+			break;
+		}
+		if (res) {
+			validArchives.push_back(archivePath);
+		}
 	}
-	std::sort(deckBuilder.expansionPacks.begin(), deckBuilder.expansionPacks.end());
+	PHYSFS_mount("script", "script", 0);
+	PHYSFS_mount("pics", "pics", 0);
+	for (const auto& archivePath : validArchives) {
+		if (!PHYSFS_mount(archivePath.c_str(), "", 0)) {
+			std::string log = "Warning: Failed to remount archive " + archivePath + " (" + getLastError() + ")";
+			ErrorLog(log.c_str());
+		}
+	}
 }
 void Game::RefreshCategoryDeck(irr::gui::IGUIComboBox* cbCategory, irr::gui::IGUIComboBox* cbDeck, bool selectlastused) {
 	cbCategory->clear();
@@ -1380,11 +1477,30 @@ void Game::RefreshDeck(irr::gui::IGUIComboBox* cbCategory, irr::gui::IGUIComboBo
 	cbDeck->clear();
 	RefreshDeck(catepath, [cbDeck](const wchar_t* item) { cbDeck->addItem(item); }, category == DECK_CATEGORY_PACK);
 }
-void Game::RefreshDeck(const wchar_t* deckpath, const std::function<void(const wchar_t*)>& additem, bool isPack) {
-	if(isPack) {
-		for(const auto& pack : deckBuilder.expansionPacks) {
-			// add pack/xxx.ydk
-			additem(pack.substr(5, pack.size() - 9).c_str());
+void Game::RefreshDeck(const wchar_t *deckpath, const std::function<void(const wchar_t *)> &additem, bool isPack) {
+	if (isPack) {
+		std::vector<std::wstring> expansion_packs;
+		if (char** files = PHYSFS_enumerateFiles("pack")) {
+			for (char** p = files; *p != nullptr; ++p) {
+				std::filesystem::path fullPath("pack/" + std::string(*p));
+				if (!IsExtension(fullPath.extension().generic_u8string(), ".ydk"))
+					continue;
+				PHYSFS_Stat stat{};
+				if (!PHYSFS_stat(reinterpret_cast<const char*>(fullPath.generic_u8string().c_str()), &stat) || stat.filetype != PHYSFS_FILETYPE_REGULAR)
+					continue;
+				std::wstring wname = BufferIO::DecodeUTF8String(fullPath.stem().generic_u8string());
+				if (wname.empty()) {
+					std::string log = "Warning: Failed to decode pack name " + fullPath.generic_u8string();
+					ErrorLog(log.c_str());
+					continue;
+				}
+				expansion_packs.push_back(std::move(wname));
+			}
+			PHYSFS_freeList(files);
+		}
+		std::sort(expansion_packs.begin(), expansion_packs.end());
+		for (const auto& pack : expansion_packs) {
+			additem(pack.c_str());
 		}
 	}
 	std::vector<std::wstring> deck_files;
@@ -1395,7 +1511,7 @@ void Game::RefreshDeck(const wchar_t* deckpath, const std::function<void(const w
 			deck_files.push_back(fpath.stem().wstring());
 		}
 		});
-	if(isPack)
+	if (isPack)
 		std::sort(deck_files.rbegin(), deck_files.rend());
 	else
 		std::sort(deck_files.begin(), deck_files.end());
