@@ -1380,7 +1380,7 @@ void Game::RefreshDeck(irr::gui::IGUIComboBox* cbCategory, irr::gui::IGUIComboBo
 	cbDeck->clear();
 	RefreshDeck(catepath, [cbDeck](const wchar_t* item) { cbDeck->addItem(item); }, category == DECK_CATEGORY_PACK);
 }
-void Game::RefreshDeck(const wchar_t *deckpath, const std::function<void(const wchar_t *)> &additem, bool isPack) {
+void Game::RefreshDeck(const wchar_t* deckpath, const std::function<void(const wchar_t*)>& additem, bool isPack) {
 	if(isPack) {
 		for(const auto& pack : deckBuilder.expansionPacks) {
 			// add pack/xxx.ydk
