@@ -10,8 +10,8 @@ namespace ygo {
 
 ImageManager imageManager;
 
-bool ImageManager::Initial(irr::IrrlichtDevice* dev) {
-	driver = dev->getVideoDriver();
+bool ImageManager::Initial(irr::video::IVideoDriver* drv) {
+	driver = drv;
 	for(int i = 0; i < 2; ++i) {
 		tCover[i] = nullptr;
 		tButtonFacedown[i] = nullptr;

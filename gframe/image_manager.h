@@ -9,13 +9,10 @@
 #include <vector>
 #include <irrTypes.h>
 
-namespace irr {
-	class IrrlichtDevice;
-	namespace video {
-		class IImage;
-		class ITexture;
-		class IVideoDriver;
-	}
+namespace irr::video {
+	class IImage;
+	class ITexture;
+	class IVideoDriver;
 }
 
 namespace ygo {
@@ -28,7 +25,7 @@ private:
 	irr::video::IVideoDriver* driver{};
 	bool hasExpansions{};
 public:
-	bool Initial(irr::IrrlichtDevice* dev);
+	bool Initial(irr::video::IVideoDriver* drv);
 	void ClearTexture();
 	void ResizeTexture();
 	irr::video::ITexture* GetTextureFromFile(const char* file, irr::s32 width, irr::s32 height);

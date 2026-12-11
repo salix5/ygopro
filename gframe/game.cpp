@@ -105,7 +105,7 @@ bool Game::Initialize() {
 	driver = device->getVideoDriver();
 	driver->setTextureCreationFlag(irr::video::ETCF_CREATE_MIP_MAPS, false);
 	driver->setTextureCreationFlag(irr::video::ETCF_OPTIMIZED_FOR_QUALITY, true);
-	if (!imageManager.Initial(device)) {
+	if (!imageManager.Initial(driver)) {
 		ErrorLog("Failed to load textures!");
 		return false;
 	}
