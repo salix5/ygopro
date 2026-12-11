@@ -168,7 +168,7 @@ bool Game::Initialize() {
 	}
 	if(!numFont || !textFont) {
 		std::filesystem::path font_path;
-		FileUtils::TraversalDir("./fonts", [&font_path](const std::filesystem::path& fpath, bool isdir) {
+		FileUtils::TraversalDir("fonts", [&font_path](const std::filesystem::path& fpath, bool isdir) {
 			if (isdir || !font_path.empty())
 				return;
 			auto ext = fpath.extension().u8string();
@@ -181,11 +181,11 @@ bool Game::Initialize() {
 			return false;
 		}
 		if(!numFont) {
-			BufferIO::CopyString(font_path.u8string(), gameConf.numfont);
+			BufferIO::CopyString(font_path.generic_u8string(), gameConf.numfont);
 			numFont = irr::gui::CGUITTFont::createTTFont(env, gameConf.numfont, 16);
 		}
 		if(!textFont) {
-			BufferIO::CopyString(font_path.u8string(), gameConf.textfont);
+			BufferIO::CopyString(font_path.generic_u8string(), gameConf.textfont);
 			textFont = irr::gui::CGUITTFont::createTTFont(env, gameConf.textfont, gameConf.textfontsize);
 		}
 	}
