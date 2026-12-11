@@ -1,14 +1,17 @@
 #include "image_manager.h"
 #include "image_utility.h"
+#include "file_system.h"
 #include "memory_stream.h"
 #include "game.h"
+#include <string>
 #include <thread>
 
 namespace ygo {
 
 ImageManager imageManager;
 
-bool ImageManager::Initial() {
+bool ImageManager::Initial(irr::IrrlichtDevice* dev) {
+	driver = dev->getVideoDriver();
 	for(int i = 0; i < 2; ++i) {
 		tCover[i] = nullptr;
 		tButtonFacedown[i] = nullptr;
@@ -20,38 +23,34 @@ bool ImageManager::Initial() {
 	tBigPicture = nullptr;
 	tLoading = nullptr;
 	tThumbLoadingThreadRunning = false;
-	tAct = driver->getTexture("textures/act.png");
-	tAttack = driver->getTexture("textures/attack.png");
-	tChain = driver->getTexture("textures/chain.png");
-	tNegated = driver->getTexture("textures/negated.png");
-	tNumber = driver->getTexture("textures/number.png");
-	tLPBar = driver->getTexture("textures/lp.png");
-	tLPFrame = driver->getTexture("textures/lpf.png");
-	tMask = driver->getTexture("textures/mask.png");
-	tEquip = driver->getTexture("textures/equip.png");
-	tTarget = driver->getTexture("textures/target.png");
-	tChainTarget = driver->getTexture("textures/chaintarget.png");
-	tLim = driver->getTexture("textures/lim.png");
-	tLimCredit = driver->getTexture("textures/lim_credit.png");
-	tOT = driver->getTexture("textures/ot.png");
-	tHand[0] = driver->getTexture("textures/f1.jpg");
-	tHand[1] = driver->getTexture("textures/f2.jpg");
-	tHand[2] = driver->getTexture("textures/f3.jpg");
+	tAct = addTexture("textures/act.png");
+	tAttack = addTexture("textures/attack.png");
+	tChain = addTexture("textures/chain.png");
+	tNegated = addTexture("textures/negated.png");
+	tNumber = addTexture("textures/number.png");
+	tLPBar = addTexture("textures/lp.png");
+	tLPFrame = addTexture("textures/lpf.png");
+	tMask = addTexture("textures/mask.png");
+	tEquip = addTexture("textures/equip.png");
+	tTarget = addTexture("textures/target.png");
+	tChainTarget = addTexture("textures/chaintarget.png");
+	tLim = addTexture("textures/lim.png");
+	tLimCredit = addTexture("textures/lim_credit.png");
+	tOT = addTexture("textures/ot.png");
+	tHand[0] = addTexture("textures/f1.jpg");
+	tHand[1] = addTexture("textures/f2.jpg");
+	tHand[2] = addTexture("textures/f3.jpg");
 	tBackGround = nullptr;
 	tBackGround_menu = nullptr;
 	tBackGround_deck = nullptr;
-	tField[0] = driver->getTexture("textures/field2.png");
-	tFieldTransparent[0] = driver->getTexture("textures/field-transparent2.png");
-	tField[1] = driver->getTexture("textures/field3.png");
-	tFieldTransparent[1] = driver->getTexture("textures/field-transparent3.png");
+	tField[0] = addTexture("textures/field2.png");
+	tFieldTransparent[0] = addTexture("textures/field-transparent2.png");
+	tField[1] = addTexture("textures/field3.png");
+	tFieldTransparent[1] = addTexture("textures/field-transparent3.png");
+	hasExpansions= FileUtils::IsDirExists("expansions/pics");
 	// ResizeTexture will be called by Game::OnResize() during initialization,
 	// it will initialize the other textures with the correct size.
 	return true;
-}
-void ImageManager::SetDevice(irr::IrrlichtDevice* dev) {
-	device = dev;
-	driver = dev->getVideoDriver();
-	irrFileSystem = dev->getFileSystem();
 }
 void ImageManager::ClearTexture() {
 	for(auto tit = tMap[0].begin(); tit != tMap[0].end(); ++tit) {
@@ -151,7 +150,7 @@ void ImageManager::ResizeTexture() {
 	if(tButtonFacedownDefense[1] != tButtonFacedownDefense[0])
 		driver->removeTexture(tButtonFacedownDefense[1]);
 	for(int i = 0; i < 2; ++i) {
-		irr::video::IImage* coverImg = driver->createImageFromFile(coverFiles[i]);
+		irr::video::IImage* coverImg = createImageFromFile(coverFiles[i]);
 		if(coverImg) {
 			irr::video::IImage* coverResized = driver->createImage(coverImg->getColorFormat(), irr::core::dimension2d<irr::u32>(btnImgWidth, btnImgHeight));
 			ImageUtility::Resize(coverImg, coverResized, mainGame->gameConf.use_image_scale_multi_thread);
@@ -195,12 +194,53 @@ irr::video::ITexture* ImageManager::addTexture(const char* name, irr::video::IIm
 	return texture;
 }
 /**
- * Load image from file and convert to texture.
+ * `driver->getTexture` wrapper for initialization.
+ * @param filename Image file path.
+ * @return Texture pointer. Remove via `driver->removeTexture` (do not `drop`).
+ */
+irr::video::ITexture* ImageManager::addTexture(const char* filename) {
+	irr::video::IImage* img = createImageFromFile(filename);
+	if (!img)
+		return nullptr;
+	auto texture = driver->addTexture(filename, img);
+	img->drop();
+	return texture;
+}
+/**
+ * `driver->createImageFromFile` wrapper.
+ * @param filename Image file path.
+ * @return Image pointer. Must be dropped after use.
+ */
+irr::video::IImage* ImageManager::createImageFromFile(const char* filename) {
+	auto buffer = FileUtils::ReadLocalFile(filename, MAX_IMAGE_SIZE);
+	if (!buffer)
+		return nullptr;
+	return CreateImageFromMemory(*buffer, filename);
+}
+/**
+ * Load an image from local file and convert to texture.
  * @return Texture pointer. Remove via `driver->removeTexture` (do not `drop`).
  */
 irr::video::ITexture* ImageManager::GetTextureFromFile(const char* file, irr::s32 width, irr::s32 height) {
-	irr::video::IImage* img = driver->createImageFromFile(file);
+	irr::video::IImage* img = createImageFromFile(file);
 	if(img == nullptr) {
+		return nullptr;
+	}
+	char name[256];
+	mysnprintf(name, "%s/%d_%d", file, width, height);
+	return addTexture(name, img, width, height);
+}
+/**
+ * Load an image from virtual file and convert to texture.
+ * @return Texture pointer. Remove via `driver->removeTexture` (do not `drop`).
+ */
+irr::video::ITexture* ImageManager::GetTextureFromVirtual(const char* file, irr::s32 width, irr::s32 height) {
+	auto buffer = FileUtils::ReadVirtualFile(file, MAX_IMAGE_SIZE);
+	if (!buffer) {
+		return nullptr;
+	}
+	irr::video::IImage* img = CreateImageFromMemory(*buffer, file);
+	if (!img) {
 		return nullptr;
 	}
 	char name[256];
@@ -215,33 +255,28 @@ irr::video::ITexture* ImageManager::GetTextureFromFile(const char* file, irr::s3
  * @return Image pointer. Must be dropped after use.
  */
 irr::video::IImage* ImageManager::GetImage(int code, irr::s32 targetWidth, irr::s32 targetHeight) {
-	char file[256];
-	mysnprintf(file, "expansions/pics/%d.jpg", code);
-	auto reader = irrFileSystem->createAndOpenFile(file);
-	if(reader == nullptr) {
-		mysnprintf(file, "pics/%d.jpg", code);
-		reader = irrFileSystem->createAndOpenFile(file);
+	std::optional<std::vector<std::uint8_t>> buffer;
+	std::string path;
+	path.reserve(256);
+	if (hasExpansions) {
+		path.assign("expansions/pics/");
+		path += std::to_string(code);
+		path += ".jpg";
+		buffer = FileUtils::ReadLocalFile(path.c_str(), MAX_IMAGE_SIZE);
 	}
-	if(reader == nullptr)
-		return nullptr;
-	long inputSize = reader->getSize();
-	if (inputSize <= 0 || inputSize > MAX_IMAGE_SIZE) {
-		reader->drop();
+	if (!buffer || buffer->empty()) {
+		path.assign("pics/");
+		path += std::to_string(code);
+		path += ".jpg";
+		buffer = FileUtils::ReadVirtualFile(path.c_str(), MAX_IMAGE_SIZE);
+	}
+	if (!buffer || buffer->empty()) {
 		return nullptr;
 	}
-	std::vector<uint8_t> inputData(inputSize);
-	size_t readSize = reader->read(inputData.data(), inputData.size());
-	reader->drop();
-	if (readSize != inputData.size())
-		return nullptr;
-	irr::video::IImage* img = ImageUtility::LoadJpegImage(driver, inputData, targetWidth, targetHeight);
-	// fallback, file is ensured to be accessible already
-	if (img == nullptr) {
-		auto* memFile = new MemoryStream(inputData.data(), inputData.size(), "");
-		if (memFile) {
-			img = driver->createImageFromFile(memFile);
-			memFile->drop();
-		}
+	irr::video::IImage* img = ImageUtility::LoadJpegImage(driver, *buffer, targetWidth, targetHeight);
+	// fallback for non-jpeg file
+	if (!img) {
+		img = CreateImageFromMemory(*buffer, path.c_str());
 	}
 	return img;
 }
@@ -406,39 +441,36 @@ irr::video::ITexture* ImageManager::GetTextureField(int code) {
 	if(code == 0)
 		return nullptr;
 	auto tit = tFields.find(code);
-	if(tit == tFields.end()) {
+	if (tit == tFields.end()) {
+		std::string path;
+		path.reserve(256);
 		irr::s32 width = 512 * mainGame->xScale;
 		irr::s32 height = 512 * mainGame->yScale;
-		char file[256];
-		mysnprintf(file, "expansions/pics/field/%d.png", code);
-		irr::video::ITexture* img = GetTextureFromFile(file, width, height);
-		if(img == nullptr) {
-			mysnprintf(file, "expansions/pics/field/%d.jpg", code);
-			img = GetTextureFromFile(file, width, height);
-		}
-		if(img == nullptr) {
-			mysnprintf(file, "pics/field/%d.png", code);
-			img = GetTextureFromFile(file, width, height);
-		}
-		if(img == nullptr) {
-			mysnprintf(file, "pics/field/%d.jpg", code);
-			img = GetTextureFromFile(file, width, height);
-			if(img == nullptr) {
-				tFields[code] = nullptr;
-				return nullptr;
-			} else {
-				tFields[code] = img;
-				return img;
+		irr::video::ITexture* img{};
+		if (hasExpansions) {
+			path.assign("expansions/pics/field/");
+			path += std::to_string(code);
+			path += ".png";
+			img = GetTextureFromFile(path.c_str(), width, height);
+			if(!img) {
+				path.replace(path.size() - 3, 3, "jpg");
+				img = GetTextureFromFile(path.c_str(), width, height);
 			}
-		} else {
-			tFields[code] = img;
-			return img;
 		}
+		if (!img) {
+			path.assign("pics/field/");
+			path += std::to_string(code);
+			path += ".png";
+			img = GetTextureFromVirtual(path.c_str(), width, height);
+			if (!img) {
+				path.replace(path.size() - 3, 3, "jpg");
+				img = GetTextureFromVirtual(path.c_str(), width, height);
+			}
+		}
+		tFields[code] = img;
+		return img;
 	}
-	if(tit->second)
-		return tit->second;
-	else
-		return nullptr;
+	return tit->second;
 }
 /**
  * Load managed duel button (select card, atk/def position) texture.
@@ -480,5 +512,13 @@ irr::video::ITexture* ImageManager::GetTextureButton(int code, bool defense) {
 	}
 	cache[code] = texture;
 	return texture;
+}
+irr::video::IImage* ImageManager::CreateImageFromMemory(const std::vector<uint8_t>& buffer, const char* filename) {
+	if (buffer.empty())
+		return nullptr;
+	auto* memFile = new MemoryStream(buffer.data(), buffer.size(), filename);
+	irr::video::IImage* img = driver->createImageFromFile(memFile);
+	memFile->drop();
+	return img;
 }
 }
