@@ -1,9 +1,9 @@
 #include "data_manager.h"
 #include "bufferio.h"
 #include "client_card.h"
-#include "file_system.h"
 #include <sqlite3.h>
-#include <irrlicht.h>
+#include <physfs.h>
+#include <filesystem>
 
 namespace ygo {
 
@@ -105,10 +105,9 @@ bool DataManager::ReadDB(sqlite3* pDB) {
 	}
 	return true;
 }
-bool DataManager::LoadDB(const char* file) {
-	auto reader = IrrFileSystem->createAndOpenFile(file);
-	if (reader == nullptr) {
-		std::snprintf(errmsg, sizeof errmsg, "File does not exist or failed to unzip: %s", file);
+bool DataManager::LoadDBFromBuffer(std::vector<uint8_t>& buffer) {
+	if (buffer.empty()) {
+		std::snprintf(errmsg, sizeof errmsg, "Database file is empty");
 		return false;
 	}
 
@@ -116,33 +115,21 @@ bool DataManager::LoadDB(const char* file) {
 	if (sqlite3_open(":memory:", &db_handle) != SQLITE_OK) {
 		Error(db_handle, nullptr);
 		sqlite3_close(db_handle);
-		reader->drop();
 		return false;
 	}
-
-	sqlite3_int64 sz = reader->getSize();
-	unsigned char* buffer = (unsigned char*)sqlite3_malloc64(sz);
-	if (!buffer) {
-		Error(db_handle, nullptr);
-		sqlite3_close(db_handle);
-		reader->drop();
-		return false;
-	}
-
-	reader->read(buffer, sz);
-	reader->drop();
 	// force rollback-journal mode by setting header bytes 18 and 19 to 0x01
-	if (sz >= 20 && buffer[18] == 0x02) {
+	if (buffer.size() >= 20 && buffer[18] == 0x02) {
 		buffer[18] = 0x01;
 		buffer[19] = 0x01;
 	}
+	const auto sz = static_cast<sqlite3_int64>(buffer.size());
 	int rc = sqlite3_deserialize(
 		db_handle,
 		nullptr,
-		buffer,
+		buffer.data(),
 		sz,
 		sz,
-		SQLITE_DESERIALIZE_FREEONCLOSE | SQLITE_DESERIALIZE_READONLY
+		SQLITE_DESERIALIZE_READONLY
 	);
 	if (rc != SQLITE_OK) {
 		Error(db_handle, nullptr);
@@ -163,23 +150,6 @@ bool DataManager::LoadStrings(const char* file) {
 	if (size == 0 || size >= buffer.size())
 		return false;
 	LoadStringsFromBuffer(std::string_view(buffer.data(), size));
-	return true;
-}
-bool DataManager::LoadStringsFromArchive(const char* path) {
-	auto reader = IrrFileSystem->createAndOpenFile(path);
-	if (!reader)
-		return false;
-	long size = reader->getSize();
-	if (size <= 0 || size > MAX_CONFIG_SIZE) {
-		reader->drop();
-		return false;
-	}
-	std::vector<char> buffer(size);
-	auto readSize = reader->read(buffer.data(), buffer.size());
-	reader->drop();
-	if (readSize != buffer.size())
-		return false;
-	LoadStringsFromBuffer(std::string_view(buffer.data(), buffer.size()));
 	return true;
 }
 void DataManager::LoadStringsFromBuffer(std::string_view content) {
@@ -518,49 +488,77 @@ uint32_t DataManager::CardReader(uint32_t code, card_data* pData) {
 }
 unsigned char* DataManager::ScriptReaderEx(const char* script_path, int* slen) {
 	// default script name: ./script/c%d.lua
-	if (std::strncmp(script_path, "./script", 8) != 0) // not a card script file
-		return ReadScriptFromFile(script_path, slen);
-	const char* script_name = script_path + 2;
-	char expansions_path[1024]{};
-	std::snprintf(expansions_path, sizeof expansions_path, "./expansions/%s", script_name);
+	constexpr std::string_view prefix = "./script/";
+	constexpr std::string_view discard = "./";
+	std::string_view full_path(script_path);
+	if (full_path.substr(0, prefix.size()) != prefix)
+		return LocalScriptReader(script_path, slen);
+	std::string path{ full_path.substr(discard.size()) };
+	std::string expansions_path = "expansions/" + path;
 	if (prefer_expansion_script) { // debug script with raw file in expansions
-		if (ReadScriptFromFile(expansions_path, slen))
+		if (LocalScriptReader(expansions_path.c_str(), slen))
 			return scriptBuffer;
-		if (ReadScriptFromIrrFS(script_name, slen))
-			return scriptBuffer;
-		if (ReadScriptFromFile(script_path, slen))
+		if (VirtualScriptReader(path.c_str(), slen))
 			return scriptBuffer;
 	} else {
-		if (ReadScriptFromIrrFS(script_name, slen))
+		if (VirtualScriptReader(path.c_str(), slen))
 			return scriptBuffer;
-		if (ReadScriptFromFile(script_path, slen))
-			return scriptBuffer;
-		if (ReadScriptFromFile(expansions_path, slen))
+		if (LocalScriptReader(expansions_path.c_str(), slen))
 			return scriptBuffer;
 	}
 
 	return nullptr;
 }
-unsigned char* DataManager::ReadScriptFromIrrFS(const char* script_name, int* slen) {
-	auto reader = dataManager.IrrFileSystem->createAndOpenFile(script_name);
-	if (!reader)
+unsigned char* DataManager::VirtualScriptReader(const char* script_name, int* slen) {
+	PHYSFS_Stat stat{};
+	if (!PHYSFS_stat(script_name, &stat)) {
 		return nullptr;
-	int size = reader->read(scriptBuffer, sizeof scriptBuffer);
-	reader->drop();
-	if (size >= (int)sizeof scriptBuffer)
+	}
+	if (stat.filetype != PHYSFS_FILETYPE_REGULAR) {
 		return nullptr;
-	*slen = size;
+	}
+	if (stat.filesize < 0 || static_cast<uint64_t>(stat.filesize) > sizeof scriptBuffer) {
+		return nullptr;
+	}
+	if (stat.filesize == 0) {
+		*slen = 0;
+		return scriptBuffer;
+	}
+	PHYSFS_File* reader = PHYSFS_openRead(script_name);
+	if (!reader) {
+		return nullptr;
+	}
+	PHYSFS_sint64 readSize = PHYSFS_readBytes(reader, scriptBuffer, stat.filesize);
+	if (!PHYSFS_close(reader)) {
+		return nullptr;
+	}
+	if (readSize != stat.filesize) {
+		return nullptr;
+	}
+	*slen = static_cast<int>(stat.filesize);
 	return scriptBuffer;
 }
-unsigned char* DataManager::ReadScriptFromFile(const char* script_name, int* slen) {
+unsigned char* DataManager::LocalScriptReader(const char* script_name, int* slen) {
+	std::error_code ec;
+	if (!std::filesystem::is_regular_file(script_name, ec)) {
+		return nullptr;
+	}
+	auto size = std::filesystem::file_size(script_name, ec);
+	if (ec || size > sizeof scriptBuffer) {
+		return nullptr;
+	}
+	if (size == 0) {
+		*slen = 0;
+		return scriptBuffer;
+	}
 	FILE* fp = std::fopen(script_name, "rb");
 	if (!fp)
 		return nullptr;
-	size_t len = std::fread(scriptBuffer, 1, sizeof scriptBuffer, fp);
+	size_t readSize = std::fread(scriptBuffer, 1, size, fp);
 	std::fclose(fp);
-	if (len >= sizeof scriptBuffer)
+	if (readSize != size)
 		return nullptr;
-	*slen = (int)len;
+	*slen = static_cast<int>(size);
 	return scriptBuffer;
 }
 bool DataManager::deck_sort_lv(const CardDataC* p1, const CardDataC* p2) {

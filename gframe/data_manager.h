@@ -8,10 +8,6 @@
 #include <vector>
 #include "../ocgcore/card_data.h"
 
-namespace irr::io {
-	class IFileSystem;
-}
-
 struct sqlite3;
 struct sqlite3_stmt;
 
@@ -78,9 +74,8 @@ class DataManager {
 public:
 	DataManager();
 	bool ReadDB(sqlite3* pDB);
-	bool LoadDB(const char* file);
+	bool LoadDBFromBuffer(std::vector<uint8_t>& buffer);
 	bool LoadStrings(const char* file);
-	bool LoadStringsFromArchive(const char* path);
 	void LoadStringsFromBuffer(std::string_view content);
 	void ReadStringConfLine(const char* linebuf);
 	bool Error(sqlite3* pDB, sqlite3_stmt* pStmt = nullptr);
@@ -122,9 +117,9 @@ public:
 	wstring_map _sysStrings;
 	char errmsg[512]{};
 	const wchar_t* unknown_string{ L"???" };
-	irr::io::IFileSystem* IrrFileSystem{};
 
-	static constexpr size_t MAX_CONFIG_SIZE = 65536;
+	static constexpr size_t MAX_CONFIG_SIZE = 128 * 1024;
+	static constexpr size_t MAX_DATABASE_SIZE = 16 * 1024 * 1024;
 	static constexpr uint32_t STRING_ID_LOCATION = 1000;
 	static constexpr uint32_t STRING_ID_ATTRIBUTE = 1010;
 	static constexpr uint32_t STRING_ID_RACE = 1020;
@@ -135,10 +130,8 @@ public:
 	static uint32_t CardReader(uint32_t, card_data*);
 	static unsigned char* ScriptReaderEx(const char* script_path, int* slen);
 	
-	//read by IFileSystem
-	static unsigned char* ReadScriptFromIrrFS(const char* script_name, int* slen);
-	//read by fread
-	static unsigned char* ReadScriptFromFile(const char* script_name, int* slen);
+	static unsigned char* VirtualScriptReader(const char* script_name, int* slen);
+	static unsigned char* LocalScriptReader(const char* script_name, int* slen);
 	
 	static bool deck_sort_lv(const CardDataC* l1, const CardDataC* l2);
 	static bool deck_sort_atk(const CardDataC* l1, const CardDataC* l2);
