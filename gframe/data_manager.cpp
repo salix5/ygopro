@@ -539,26 +539,14 @@ unsigned char* DataManager::VirtualScriptReader(const char* script_name, int* sl
 	return scriptBuffer;
 }
 unsigned char* DataManager::LocalScriptReader(const char* script_name, int* slen) {
-	std::error_code ec;
-	if (!std::filesystem::is_regular_file(script_name, ec)) {
-		return nullptr;
-	}
-	auto size = std::filesystem::file_size(script_name, ec);
-	if (ec || size > sizeof scriptBuffer) {
-		return nullptr;
-	}
-	if (size == 0) {
-		*slen = 0;
-		return scriptBuffer;
-	}
 	FILE* fp = std::fopen(script_name, "rb");
 	if (!fp)
 		return nullptr;
-	size_t readSize = std::fread(scriptBuffer, 1, size, fp);
+	size_t len = std::fread(scriptBuffer, 1, sizeof scriptBuffer, fp);
 	std::fclose(fp);
-	if (readSize != size)
+	if (len >= sizeof scriptBuffer)
 		return nullptr;
-	*slen = static_cast<int>(size);
+	*slen = static_cast<int>(len);
 	return scriptBuffer;
 }
 bool DataManager::deck_sort_lv(const CardDataC* p1, const CardDataC* p2) {
