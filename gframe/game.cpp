@@ -1304,6 +1304,7 @@ void Game::LoadExpansions() {
 		bool aborted{ false };
 	};
 	constexpr const char* mountPoint = "__temp";
+	constexpr const char* scriptPath = "__temp/script";
 	PHYSFS_EnumerateCallback archiveCallback = [](void* data, const char* origdir, const char* fname) {
 		auto getLastError = []() {
 			const char* err = PHYSFS_getErrorByCode(PHYSFS_getLastErrorCode());
@@ -1380,7 +1381,7 @@ void Game::LoadExpansions() {
 			return PHYSFS_ENUM_OK;
 		}
 
-		if (ctx->depth == 1 && std::string_view(origdir) == "__temp/script" && IsExtension(filename, ".lua")) {
+		if (ctx->depth == 1 && std::string_view(origdir) == scriptPath && IsExtension(filename, ".lua")) {
 			int len;
 			if (!DataManager::VirtualScriptReader(fullPath.c_str(), &len)) {
 				ctx->aborted = true;
