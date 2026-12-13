@@ -3,7 +3,6 @@
 #include "client_card.h"
 #include <sqlite3.h>
 #include <physfs.h>
-#include <filesystem>
 
 namespace ygo {
 
