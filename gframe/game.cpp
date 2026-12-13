@@ -1308,12 +1308,12 @@ void Game::LoadExpansions() {
 	PHYSFS_EnumerateCallback archiveCallback = [](void* data, const char* origdir, const char* fname) {
 		auto getLastError = []() {
 			const char* err = PHYSFS_getErrorByCode(PHYSFS_getLastErrorCode());
-			return err ? err : "Unknown";
+			return err ? err : "unknown code";
 		};
 		auto* ctx = static_cast<EnumerateContext*>(data);
 		if (ctx->count + 1 > ctx->maxCount) {
 			ctx->aborted = true;
-			std::string log = "Warning: Max file count reached in " + std::string(origdir);
+			std::string log = "Warning: max file count reached in " + std::string(origdir);
 			mainGame->ErrorLog(log.c_str());
 			return PHYSFS_ENUM_ERROR;
 		}
@@ -1326,7 +1326,7 @@ void Game::LoadExpansions() {
 		PHYSFS_Stat stat{};
 		if (!PHYSFS_stat(fullPath.c_str(), &stat)) {
 			ctx->aborted = true;
-			std::string log = "Warning: stat failed in " + fullPath + " (" + getLastError() + ")";
+			std::string log = "Warning: stat failed in '" + fullPath + "': " + getLastError();
 			mainGame->ErrorLog(log.c_str());
 			return PHYSFS_ENUM_ERROR;
 		}
@@ -1341,7 +1341,7 @@ void Game::LoadExpansions() {
 			if (!res) {
 				if (!ctx->aborted) {
 					ctx->aborted = true;
-					std::string log = "Warning: Failed to enumerate directory " + fullPath + " (" + getLastError() + ")";
+					std::string log = "Warning: failed to enumerate directory '" + fullPath + "': " + getLastError();
 					mainGame->ErrorLog(log.c_str());
 				}
 				return PHYSFS_ENUM_ERROR;
@@ -1356,13 +1356,13 @@ void Game::LoadExpansions() {
 			auto content = FileUtils::ReadVirtualFile(fullPath.c_str(), DataManager::MAX_DATABASE_SIZE);
 			if (!content) {
 				ctx->aborted = true;
-				std::string log = "Warning: Failed to read database file " + fullPath;
+				std::string log = "Warning: failed to read database file '" + fullPath + "'";
 				mainGame->ErrorLog(log.c_str());
 				return PHYSFS_ENUM_ERROR;
 			}
 			if (!dataManager.LoadDBFromBuffer(*content)) {
 				ctx->aborted = true;
-				std::string log = "Warning: Failed to load database file " + fullPath + " (" + dataManager.errmsg + ")";
+				std::string log = "Warning: failed to load database file '" + fullPath + "': " + dataManager.errmsg;
 				mainGame->ErrorLog(log.c_str());
 				return PHYSFS_ENUM_ERROR;
 			}
@@ -1373,7 +1373,7 @@ void Game::LoadExpansions() {
 			auto content = FileUtils::ReadVirtualFile(fullPath.c_str(), DataManager::MAX_CONFIG_SIZE);
 			if (!content) {
 				ctx->aborted = true;
-				std::string log = "Warning: Failed to load config file " + fullPath;
+				std::string log = "Warning: failed to load config file '" + fullPath + "'";
 				mainGame->ErrorLog(log.c_str());
 				return PHYSFS_ENUM_ERROR;
 			}
@@ -1385,7 +1385,7 @@ void Game::LoadExpansions() {
 			int len;
 			if (!DataManager::VirtualScriptReader(fullPath.c_str(), &len)) {
 				ctx->aborted = true;
-				std::string log = "Warning: Failed to load script file " + fullPath;
+				std::string log = "Warning: failed to load script file '" + fullPath + "'";
 				mainGame->ErrorLog(log.c_str());
 				return PHYSFS_ENUM_ERROR;
 			}
@@ -1403,7 +1403,7 @@ void Game::LoadExpansions() {
 	validArchives.reserve(archives.size());
 	for (const auto& archivePath : archives) {
 		if (!PHYSFS_mount(archivePath.c_str(), mountPoint, 1)) {
-			std::string log = "Warning: Failed to mount archive " + archivePath + " (" + getLastError() + ")";
+			std::string log = "Warning: failed to mount archive '" + archivePath + "': " + getLastError();
 			ErrorLog(log.c_str());
 			continue;
 		}
@@ -1411,11 +1411,11 @@ void Game::LoadExpansions() {
 		ctx.self = archiveCallback;
 		int res = PHYSFS_enumerate(mountPoint, archiveCallback, &ctx);
 		if (!res) {
-			std::string log = "Warning: Failed to enumerate archive " + archivePath;
+			std::string log = "Warning: failed to enumerate archive '" + archivePath + "'";
 			ErrorLog(log.c_str());
 		}
 		if (!PHYSFS_unmount(archivePath.c_str())) {
-			std::string log = "Warning: Failed to unmount archive " + archivePath + " (" + getLastError() + ")";
+			std::string log = "Warning: failed to unmount archive '" + archivePath + "': " + getLastError();
 			ErrorLog(log.c_str());
 			break;
 		}
@@ -1427,7 +1427,7 @@ void Game::LoadExpansions() {
 	PHYSFS_mount("pics", "pics", 0);
 	for (const auto& archivePath : validArchives) {
 		if (!PHYSFS_mount(archivePath.c_str(), "", 0)) {
-			std::string log = "Warning: Failed to remount archive " + archivePath + " (" + getLastError() + ")";
+			std::string log = "Warning: failed to remount archive '" + archivePath + "': " + getLastError();
 			ErrorLog(log.c_str());
 		}
 	}
