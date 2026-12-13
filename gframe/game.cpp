@@ -1371,9 +1371,10 @@ void Game::LoadExpansions() {
 		if (IsExtension(filename, ".conf")) {
 			auto content = FileUtils::ReadVirtualFile(fullPath.c_str(), DataManager::MAX_CONFIG_SIZE);
 			if (!content) {
+				ctx->aborted = true;
 				std::string log = "Warning: Failed to load config file " + fullPath;
 				mainGame->ErrorLog(log.c_str());
-				return PHYSFS_ENUM_OK;
+				return PHYSFS_ENUM_ERROR;
 			}
 			dataManager.LoadStringsFromBuffer(std::string_view(reinterpret_cast<char*>(content->data()), content->size()));
 			return PHYSFS_ENUM_OK;
