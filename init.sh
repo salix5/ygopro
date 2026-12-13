@@ -37,7 +37,7 @@ rm -rf sqlite3
 SQLITE_YEAR=2026
 SQLITE_VERSION=3540100
 curl -q -f -L -O "https://www.sqlite.org/${SQLITE_YEAR}/sqlite-amalgamation-${SQLITE_VERSION}.zip"
-unzip sqlite-amalgamation-${SQLITE_VERSION}.zip
+"$SYSTEMROOT/System32/tar.exe" -xf sqlite-amalgamation-${SQLITE_VERSION}.zip
 mv sqlite-amalgamation-${SQLITE_VERSION} sqlite3
 rm sqlite-amalgamation-${SQLITE_VERSION}.zip
 
@@ -49,6 +49,6 @@ mv xz-${XZ_VERSION} lzma
 rm xz-${XZ_VERSION}.tar.gz
 
 curl -q -f -L -O "https://github.com/premake/premake-core/releases/download/v5.0.0/premake-5.0.0-windows.zip"
-unzip premake-5.0.0-windows.zip
+"$SYSTEMROOT/System32/tar.exe" -xf premake-5.0.0-windows.zip
 rm premake-5.0.0-windows.zip
 cp -rf premake/* .
