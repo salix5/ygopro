@@ -10,8 +10,6 @@
 
 --- Use global variables to share settings across different scripts.
 
-USE_DXSDK = false
-
 USE_AUDIO = true
 AUDIO_LIB = "miniaudio" -- only miniaudio is supported for now
 
