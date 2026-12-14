@@ -13,7 +13,6 @@ Replay ReplayMode::cur_replay;
 
 namespace {
 	intptr_t pduel{};
-	Replay cur_replay{};
 	bool is_continuing{true};
 	bool is_pausing{};
 	bool is_paused{};
