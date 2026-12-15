@@ -282,7 +282,7 @@ public:
 	void FlashWindow();
 	void SetCursor(irr::gui::ECURSOR_ICON icon);
 
-	static bool SpawnAsync(const std::wstring& exePath, const std::vector<std::wstring>& args);
+	static bool SpawnAsync(const std::wstring& exePath, const std::vector<std::wstring>& args, const wchar_t* workingDir);
 
 	template<typename T>
 	static void DrawShadowText(irr::gui::CGUITTFont* font, const T& text, const irr::core::rect<irr::s32>& position, const irr::core::rect<irr::s32>& padding,

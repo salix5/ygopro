@@ -2603,20 +2603,28 @@ void Game::SetCursor(irr::gui::ECURSOR_ICON icon) {
 		cursor->setActiveIcon(icon);
 	}
 }
-bool Game::SpawnAsync(const std::wstring& exePath, const std::vector<std::wstring>& args) {
+bool Game::SpawnAsync(const std::wstring& exePath, const std::vector<std::wstring>& args, const wchar_t* workingDir) {
 #ifdef _WIN32
 	std::wstring cmdLine = L"\"" + exePath + L"\"";
 	for (const auto& arg : args) {
 		cmdLine += L" \"" + arg + L"\"";
 	}
 
-	STARTUPINFOW si;
-	PROCESS_INFORMATION pi;
-	ZeroMemory(&si, sizeof(si));
+	STARTUPINFOW si{};
+	PROCESS_INFORMATION pi{};
 	si.cb = sizeof(si);
-	ZeroMemory(&pi, sizeof(pi));
 
-	if (!CreateProcessW(exePath.c_str(), cmdLine.data(), nullptr, nullptr, FALSE, 0, nullptr, nullptr, &si, &pi)) {
+	if (!CreateProcessW(
+		exePath.c_str(),
+		cmdLine.data(),
+		nullptr,
+		nullptr,
+		FALSE,
+		CREATE_NO_WINDOW,
+		nullptr,
+		workingDir,
+		&si,
+		&pi)) {
 		return false;
 	}
 
@@ -2627,6 +2635,7 @@ bool Game::SpawnAsync(const std::wstring& exePath, const std::vector<std::wstrin
 	std::string exePathUTF8 = BufferIO::EncodeUTF8String(exePath.data());
 
 	std::vector<std::string> utf8Args;
+	utf8Args.reserve(args.size() + 1);
 	utf8Args.emplace_back(exePathUTF8);
 	for (const auto& arg : args) {
 		utf8Args.push_back(BufferIO::EncodeUTF8String(arg.data()));
@@ -2635,7 +2644,7 @@ bool Game::SpawnAsync(const std::wstring& exePath, const std::vector<std::wstrin
 	std::vector<char*> execArgs;
 	execArgs.reserve(utf8Args.size() + 1);
 	for (auto& arg : utf8Args) {
-		execArgs.push_back(const_cast<char*>(arg.c_str()));
+		execArgs.push_back(arg.data());
 	}
 	execArgs.push_back(nullptr);
 
