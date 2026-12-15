@@ -147,9 +147,9 @@ struct DuelInfo {
 };
 
 struct BotInfo {
-	wchar_t name[256]{};
-	wchar_t command[256]{};
-	wchar_t desc[256]{};
+	std::wstring name;
+	std::wstring desc;
+	std::vector<std::wstring> args;
 	bool support_master_rule_3{ false };
 	bool support_new_master_rule{ false };
 	bool support_master_rule_2020{ false };

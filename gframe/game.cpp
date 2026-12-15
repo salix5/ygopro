@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <thread>
 #include <chrono>
+#include <optional>
 #include <physfs.h>
 #ifdef _WIN32
 #include <windows.h>
@@ -44,6 +45,80 @@ extern char **environ;
 #else
 	#define CPU_PAUSE() ((void)0)
 #endif
+
+namespace {
+	std::optional<std::vector<std::string>> ParseBotCommand(std::string_view line) {
+		if (line.find('\\') != std::string_view::npos)
+			return std::nullopt;
+
+		constexpr std::string_view ws = " \t\v\r\n";
+		constexpr unsigned int KEY_NAME = 1u << 0;
+		constexpr unsigned int KEY_DECK = 1u << 1;
+		constexpr unsigned int KEY_DIALOG = 1u << 2;
+		constexpr unsigned int KEY_RANDOM = 1u << 3;
+		unsigned int seen_keys = 0;
+		std::vector<std::string> args;
+		args.reserve(3);
+		size_t pos = 0;
+		while (pos < line.size()) {
+			pos = line.find_first_not_of(ws, pos);
+			if (pos == std::string_view::npos)
+				break;
+
+			std::string_view token;
+			if (line[pos] == '"') {
+				size_t end_quote = line.find('"', pos + 1);
+				if (end_quote == std::string_view::npos)
+					return std::nullopt;
+				if (end_quote + 1 < line.size() && ws.find(line[end_quote + 1]) == std::string_view::npos)
+					return std::nullopt;
+				token = line.substr(pos + 1, end_quote - (pos + 1));
+				pos = end_quote + 1;
+			}
+			else {
+				size_t end = line.find_first_of(ws, pos);
+				if (end == std::string_view::npos) {
+					token = line.substr(pos);
+					pos = line.size();
+				}
+				else {
+					token = line.substr(pos, end - pos);
+					pos = end;
+				}
+				if (token.find('"') != std::string_view::npos)
+					return std::nullopt;
+			}
+
+			size_t eq = token.find('=');
+			if (eq == std::string_view::npos || eq == 0 || eq + 1 >= token.size())
+				return std::nullopt;
+			std::string_view key = token.substr(0, eq);
+			unsigned int bit = 0;
+			if (key == "Name")
+				bit = KEY_NAME;
+			else if (key == "Deck")
+				bit = KEY_DECK;
+			else if (key == "Dialog")
+				bit = KEY_DIALOG;
+			else if (key == "Random")
+				bit = KEY_RANDOM;
+			else
+				return std::nullopt;
+
+			if ((seen_keys & bit) != 0)
+				return std::nullopt;
+			seen_keys |= bit;
+			args.emplace_back(token);
+		}
+
+		if (seen_keys == 0)
+			return std::nullopt;
+		if ((seen_keys & KEY_RANDOM) && (seen_keys != KEY_RANDOM))
+			return std::nullopt;
+
+		return args;
+	}
+}
 
 namespace ygo {
 
@@ -1554,39 +1629,59 @@ void Game::RefreshBot() {
 	if(!gameConf.enable_bot_mode)
 		return;
 	botInfo.clear();
-	FILE* fp = std::fopen("bot.conf", "r");
-	char linebuf[256]{};
-	char strbuf[256]{};
+	FILE* fp = std::fopen("bot.conf", "rb");
+	auto strip_newline = [](char* buf) {
+		size_t len = std::strlen(buf);
+		if (len == 0 || buf[len - 1] != '\n') {
+			return false;
+		}
+		len--;
+		buf[len] = 0;
+		if (len > 0 && buf[len - 1] == '\r') {
+			len--;
+			buf[len] = 0;
+		}
+		return true;
+	};
 	if(fp) {
-		while(std::fgets(linebuf, 256, fp)) {
-			if(linebuf[0] == '#')
+		char linebuf[256]{};
+		while (std::fgets(linebuf, sizeof linebuf, fp)) {
+			if (linebuf[0] == '#')
 				continue;
-			if(linebuf[0] == '!') {
+			if (linebuf[0] == '!') {
+				if (!strip_newline(linebuf) || linebuf[1] == 0)
+					break;
+				char command[256]{};
+				char desc[256]{};
+				char tags[256]{};
+				if (!std::fgets(command, sizeof command, fp) || !strip_newline(command))
+					break;
+				if (!std::fgets(desc, sizeof desc, fp) || !strip_newline(desc))
+					break;
+				if (!std::fgets(tags, sizeof tags, fp) || !strip_newline(tags))
+					break;
+				auto parsed = ParseBotCommand(command);
+				if (!parsed) {
+					std::string log = "Warning: failed to parse bot command of ";
+					log += &linebuf[1];
+					ErrorLog(log.c_str());
+					continue;
+				}
 				BotInfo newinfo;
-				if (std::sscanf(linebuf, "!%240[^\n]", strbuf) != 1)
-					continue;
-				BufferIO::DecodeUTF8(strbuf, newinfo.name);
-				if (!std::fgets(linebuf, 256, fp))
-					break;
-				if (std::sscanf(linebuf, "%240[^\n]", strbuf) != 1)
-					continue;
-				BufferIO::DecodeUTF8(strbuf, newinfo.command);
-				if (!std::fgets(linebuf, 256, fp))
-					break;
-				if (std::sscanf(linebuf, "%240[^\n]", strbuf) != 1)
-					continue;
-				BufferIO::DecodeUTF8(strbuf, newinfo.desc);
-				if (!std::fgets(linebuf, 256, fp))
-					break;
-				newinfo.support_master_rule_3 = !!std::strstr(linebuf, "SUPPORT_MASTER_RULE_3");
-				newinfo.support_new_master_rule = !!std::strstr(linebuf, "SUPPORT_NEW_MASTER_RULE");
-				newinfo.support_master_rule_2020 = !!std::strstr(linebuf, "SUPPORT_MASTER_RULE_2020");
-				newinfo.select_deckfile = !!std::strstr(linebuf, "SELECT_DECKFILE");
+				newinfo.name = BufferIO::DecodeUTF8String(&linebuf[1]);
+				newinfo.desc = BufferIO::DecodeUTF8String(desc);
+				for (const auto& arg : *parsed) {
+					newinfo.args.emplace_back(BufferIO::DecodeUTF8String(arg));
+				}
+				newinfo.support_master_rule_3 = !!std::strstr(tags, "SUPPORT_MASTER_RULE_3");
+				newinfo.support_new_master_rule = !!std::strstr(tags, "SUPPORT_NEW_MASTER_RULE");
+				newinfo.support_master_rule_2020 = !!std::strstr(tags, "SUPPORT_MASTER_RULE_2020");
+				newinfo.select_deckfile = !!std::strstr(tags, "SELECT_DECKFILE");
 				int rule = cbBotRule->getSelected() + 3;
 				if((rule == 3 && newinfo.support_master_rule_3)
 					|| (rule == 4 && newinfo.support_new_master_rule)
 					|| (rule == 5 && newinfo.support_master_rule_2020))
-					botInfo.push_back(newinfo);
+					botInfo.push_back(std::move(newinfo));
 				continue;
 			}
 		}
@@ -1596,8 +1691,8 @@ void Game::RefreshBot() {
 	stBotInfo->setText(L"");
 	cbBotDeckCategory->setVisible(false);
 	cbBotDeck->setVisible(false);
-	for(unsigned int i = 0; i < botInfo.size(); ++i) {
-		lstBotList->addItem(botInfo[i].name);
+	for(const auto& bot : botInfo) {
+		lstBotList->addItem(bot.name.c_str());
 	}
 	if(botInfo.size() == 0) {
 		SetStaticText(stBotInfo, 200, guiFont, dataManager.GetSysString(1385));
