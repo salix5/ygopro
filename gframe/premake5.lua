@@ -63,10 +63,7 @@ project "YGOPro"
     filter "system:windows"
         files "ygopro.rc"
         links { "ws2_32", "iphlpapi", "winmm" }
-        defines { "NOMINMAX=1", "WIN32_LEAN_AND_MEAN", "IRR_COMPILE_WITH_DX9_DEV_PACK" }
-        if not USE_DXSDK then
-            defines { "NO_IRR_COMPILE_WITH_DIRECT3D_9_" }
-        end
+        defines { "NOMINMAX=1", "WIN32_LEAN_AND_MEAN" }
 
     filter { "system:windows", "action:gmake" }
         links { "opengl32", "imm32" }
@@ -99,13 +96,9 @@ project "YGOPro"
         libdirs { _MAIN_SCRIPT_DIR .. "/vcpkg_installed/x64-mingw-static/lib" }
 
     filter { "system:windows", "action:vs*", "configurations:Release" }
-        ignoredefaultlibraries { "libucrt" }
-        links { "ucrt" }
         links { "jpeg", "libpng16", "libzs", "physfs-static" }
 
     filter { "system:windows", "action:vs*", "configurations:Debug" }
-        ignoredefaultlibraries { "libucrtd" }
-        links { "ucrtd" }
         links { "jpeg", "libpng16d", "libzsd", "physfs-static" }
     
     filter { "action:gmake" }
