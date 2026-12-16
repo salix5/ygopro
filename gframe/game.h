@@ -353,6 +353,7 @@ public:
 	float xScale{ 1.0f };
 	float yScale{ 1.0f };
 
+	static inline std::wstring baseDirectory;
 	ClientField dField{ this };
 	DeckBuilder deckBuilder{ this };
 	MenuHandler menuHandler{ this };
