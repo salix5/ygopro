@@ -4,6 +4,7 @@
 #include <event2/thread.h>
 #include <clocale>
 #include <cstdlib>
+#include <filesystem>
 #include <memory>
 #include <vector>
 #ifdef _WIN32
@@ -18,6 +19,7 @@
 #error "This program requires the Windows 10 SDK version 1803 or above to compile on Windows. Otherwise, non-ASCII characters will not be displayed or processed correctly."
 #endif
 
+namespace fs = std::filesystem;
 
 void ClickButton(irr::gui::IGUIElement* btn) {
 	irr::SEvent event;
@@ -33,14 +35,15 @@ static int mymain(const std::vector<std::wstring>& wargv) {
 	ygo::Game::FixMacOSBundleWorkingDirectory();
 #endif //__APPLE__
 #ifdef _WIN32
-	if (wargc == 2 && (ygo::IsExtension(wargv[1], L".ydk") || ygo::IsExtension(wargv[1], L".yrp"))) { // open file from explorer
-		wchar_t exepath[MAX_PATH];
-		GetModuleFileNameW(nullptr, exepath, MAX_PATH);
-		wchar_t* p = std::wcsrchr(exepath, L'\\');
-		if (p) {
-			*p = 0;
-			SetCurrentDirectoryW(exepath);
-		}
+	wchar_t exepath[MAX_PATH];
+	const DWORD len = GetModuleFileNameW(nullptr, exepath, std::size(exepath));
+	if (len == 0 || len >= std::size(exepath))
+		return EXIT_FAILURE;
+	auto baseDirectory = fs::path(exepath).parent_path();
+	ygo::Game::baseDirectory = baseDirectory.wstring();
+	if (wargc == 1 || wargc == 2 && (ygo::IsExtension(wargv[1], L".ydk") || ygo::IsExtension(wargv[1], L".yrp"))) { // open file from explorer
+		std::error_code ec{};
+		fs::current_path(baseDirectory, ec);
 	}
 #endif //_WIN32
 #ifdef _WIN32
