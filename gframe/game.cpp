@@ -2005,6 +2005,283 @@ void Game::OpenDeckBuilder(bool from_arg) {
 	HideElement(wMainMenu);
 	deckBuilder.Initialize();
 }
+bool Game::OnCommonGuiEvent(const irr::SEvent& event) {
+	if (event.EventType != irr::EET_GUI_EVENT) {
+		return false;
+	}
+	auto id = event.GUIEvent.Caller->getID();
+	switch (event.GUIEvent.EventType) {
+	case irr::gui::EGET_ELEMENT_HOVERED: {
+		if (event.GUIEvent.Caller->getType() == irr::gui::EGUIET_EDIT_BOX) {
+			SetCursor(event.GUIEvent.Caller->isEnabled() ? irr::gui::ECI_IBEAM : irr::gui::ECI_NORMAL);
+			return true;
+		}
+		if (event.GUIEvent.Caller == imgCard && is_building && !is_siding) {
+			SetCursor(irr::gui::ECI_HAND);
+			return true;
+		}
+		break;
+	}
+	case irr::gui::EGET_ELEMENT_LEFT: {
+		if (event.GUIEvent.Caller->getType() == irr::gui::EGUIET_EDIT_BOX || event.GUIEvent.Caller == imgCard) {
+			SetCursor(irr::gui::ECI_NORMAL);
+			return true;
+		}
+		break;
+	}
+	case irr::gui::EGET_BUTTON_CLICKED: {
+		switch (id) {
+		case BUTTON_CLEAR_LOG: {
+			soundManager.PlaySoundEffect(SOUND_BUTTON);
+			lstLog->clear();
+			logParam.clear();
+			return true;
+		}
+		case BUTTON_WINDOW_RESIZE_S: {
+			SetWindowsScale(0.8f);
+			return true;
+		}
+		case BUTTON_WINDOW_RESIZE_M: {
+			SetWindowsScale(1.0f);
+			return true;
+		}
+		case BUTTON_WINDOW_RESIZE_L: {
+			SetWindowsScale(1.25f);
+			return true;
+		}
+		case BUTTON_WINDOW_RESIZE_XL: {
+			SetWindowsScale(1.5f);
+			return true;
+		}
+		}
+		break;
+	}
+	case irr::gui::EGET_CHECKBOX_CHANGED: {
+		switch (id) {
+		case CHECKBOX_AUTO_SEARCH: {
+			gameConf.auto_search_limit = chkAutoSearch->isChecked() ? 0 : -1;
+			if (is_building && !is_siding)
+				deckBuilder.InstantSearch();
+			return true;
+		}
+		case CHECKBOX_MULTI_KEYWORDS: {
+			gameConf.search_multiple_keywords = chkMultiKeywords->isChecked() ? 1 : 0;
+			if (is_building && !is_siding)
+				deckBuilder.InstantSearch();
+			return true;
+		}
+		case CHECKBOX_ENABLE_MUSIC: {
+			if (!chkEnableMusic->isChecked())
+				soundManager.StopBGM();
+			return true;
+		}
+		case CHECKBOX_DISABLE_CHAT: {
+			bool show = (is_building && !is_siding) ? false : !chkIgnore1->isChecked();
+			wChat->setVisible(show);
+			if (!show)
+				ClearChatMsg();
+			return true;
+		}
+		case CHECKBOX_QUICK_ANIMATION: {
+			gameConf.quick_animation = chkQuickAnimation->isChecked() ? 1 : 0;
+			return true;
+		}
+		case CHECKBOX_DRAW_SINGLE_CHAIN: {
+			gameConf.draw_single_chain = chkDrawSingleChain->isChecked() ? 1 : 0;
+			return true;
+		}
+		case CHECKBOX_HIDE_PLAYER_NAME: {
+			gameConf.hide_player_name = chkHidePlayerName->isChecked() ? 1 : 0;
+			if (gameConf.hide_player_name)
+				ClearChatMsg();
+			return true;
+		}
+		case CHECKBOX_PREFER_EXPANSION: {
+			gameConf.prefer_expansion_script = chkPreferExpansionScript->isChecked() ? 1 : 0;
+			return true;
+		}
+		case CHECKBOX_SWAP_YES_NO_BUTTON: {
+			bool checked = chkSwapYesNoButton->isChecked();
+			gameConf.swap_yes_no_button = checked;
+			SwapYesNoButtons(checked);
+			return true;
+		}
+		case CHECKBOX_RESIZE_SELECT_WINDOW: {
+			gameConf.resize_select_window = chkResizeSelectWindow->isChecked();
+			OnResize();
+			return true;
+		}
+		case CHECKBOX_RESIZE_POPUP_MENU: {
+			bool checked = chkResizePopupMenu->isChecked();
+			gameConf.resize_popup_menu = checked ? scrResizePopupMenu->getPos() : 0;
+			ResizeCmdMenu();
+			return true;
+		}
+		case CHECKBOX_LFLIST: {
+			if (chkLFlist->isChecked()) {
+				gameConf.use_lflist = 1;
+				cbLFlist->setEnabled(true);
+				cbLFlist->setSelected(gameConf.default_lflist);
+				cbHostLFlist->setSelected(gameConf.default_lflist);
+			}
+			else {
+				gameConf.use_lflist = 0;
+				cbLFlist->setEnabled(false);
+				cbLFlist->setSelected(cbLFlist->getItemCount() - 1);
+				cbHostLFlist->setSelected(cbHostLFlist->getItemCount() - 1);
+			}
+			deckBuilder.filterList = &deckManager._lfList[cbLFlist->getSelected()];
+			deckBuilder.RefreshCurrentPoint();
+			return true;
+		}
+		}
+		break;
+	}
+	case irr::gui::EGET_COMBO_BOX_CHANGED: {
+		switch (id) {
+		case COMBOBOX_LFLIST: {
+			int sel = cbLFlist->getSelected();
+			if (sel != -1) {
+				gameConf.default_lflist = cbLFlist->getSelected();
+				cbHostLFlist->setSelected(sel);
+				deckBuilder.filterList = &deckManager._lfList[gameConf.default_lflist];
+				deckBuilder.RefreshCurrentPoint();
+			}
+			return true;
+		}
+		}
+		break;
+	}
+	case irr::gui::EGET_LISTBOX_CHANGED: {
+		switch (id) {
+		case LISTBOX_LOG: {
+			int sel = lstLog->getSelected();
+			if (sel >= 0 && (int)logParam.size() > sel && logParam[sel] > 0) {
+				ShowCardInfo(logParam[sel]);
+			}
+			return true;
+		}
+		}
+		break;
+	}
+	case irr::gui::EGET_LISTBOX_SELECTED_AGAIN: {
+		switch (id) {
+		case LISTBOX_LOG: {
+			int sel = lstLog->getSelected();
+			if (sel >= 0 && (int)logParam.size() > sel && logParam[sel] > 0) {
+				wInfos->setActiveTab(0);
+			}
+			return true;
+		}
+		}
+		break;
+	}
+	case irr::gui::EGET_SCROLL_BAR_CHANGED: {
+		switch (id) {
+		case SCROLL_CARDTEXT: {
+			if (!scrCardText->isVisible()) {
+				return true;
+			}
+			irr::u32 pos = scrCardText->getPos();
+			SetStaticText(stText, stText->getRelativePosition().getWidth() - 25, guiFont, showingtext, pos);
+			return true;
+		}
+		case SCROLL_VOLUME: {
+			gameConf.sound_volume = scrSoundVolume->getPos();
+			gameConf.music_volume = scrMusicVolume->getPos();
+			soundManager.SetSoundVolume(gameConf.sound_volume);
+			soundManager.SetMusicVolume(gameConf.music_volume);
+			return true;
+		}
+		case SCROLL_RESIZE_POPUP_MENU: {
+			if (chkResizePopupMenu->isChecked()) {
+				gameConf.resize_popup_menu = scrResizePopupMenu->getPos();
+				ResizeCmdMenu();
+			}
+			return true;
+		}
+		case SCROLL_TAB_HELPER: {
+			irr::core::rect<irr::s32> pos = tabHelper->getRelativePosition();
+			tabHelper->setRelativePosition(irr::core::recti(0, scrTabHelper->getPos() * -1, pos.LowerRightCorner.X, pos.LowerRightCorner.Y));
+			return true;
+		}
+		case SCROLL_TAB_SYSTEM: {
+			irr::core::rect<irr::s32> pos = tabSystem->getRelativePosition();
+			tabSystem->setRelativePosition(irr::core::recti(0, scrTabSystem->getPos() * -1, pos.LowerRightCorner.X, pos.LowerRightCorner.Y));
+			return true;
+		}
+		}
+		break;
+	}
+	case irr::gui::EGET_EDITBOX_ENTER: {
+		switch (id) {
+		case EDITBOX_CHAT: {
+			if (dInfo.isReplay)
+				break;
+			const wchar_t* input = ebChatInput->getText();
+			if (input[0]) {
+				uint16_t msgbuf[LEN_CHAT_MSG];
+				int len = BufferIO::CopyCharArray(input, msgbuf);
+				DuelClient::SendBufferToServer(CTOS_CHAT, msgbuf, (len + 1) * sizeof(uint16_t));
+				ebChatInput->setText(L"");
+				return true;
+			}
+			break;
+		}
+		}
+		break;
+	}
+	default:
+		break;
+	}
+	return false;
+}
+bool Game::OnCommonKeyEvent(const irr::SEvent& event) {
+	if (event.EventType != irr::EET_KEY_INPUT_EVENT) {
+		return false;
+	}
+	switch (event.KeyInput.Key) {
+	case irr::KEY_KEY_R: {
+		if (gameConf.control_mode == 0
+			&& !event.KeyInput.PressedDown && !HasFocus(irr::gui::EGUIET_EDIT_BOX)) {
+			FixFontGlitch();
+		}
+		return true;
+	}
+	case irr::KEY_F9: {
+		if (gameConf.control_mode == 1
+			&& !event.KeyInput.PressedDown && !HasFocus(irr::gui::EGUIET_EDIT_BOX)) {
+			FixFontGlitch();
+		}
+		return true;
+	}
+	case irr::KEY_ESCAPE: {
+		if (!HasFocus(irr::gui::EGUIET_EDIT_BOX))
+			device->minimizeWindow();
+		return true;
+	}
+	case irr::KEY_KEY_V: {
+		irr::gui::IGUIElement* focus = env->getFocus();
+		if (focus && focus->hasType(irr::gui::EGUIET_EDIT_BOX)
+			&& !event.KeyInput.PressedDown && event.KeyInput.Control) {
+			TrimText(focus);
+		}
+		break;
+	}
+	default:
+		break;
+	}
+	return false;
+}
+bool Game::OnCommonEvent(const irr::SEvent& event) {
+	if (event.EventType == irr::EET_GUI_EVENT) {
+		return OnCommonGuiEvent(event);
+	}
+	else if (event.EventType == irr::EET_KEY_INPUT_EVENT) {
+		return OnCommonKeyEvent(event);
+	}
+	return false;
+}
 int Game::LocalPlayer(int player) const {
 	int pid = player ? 1 : 0;
 	return dInfo.isFirst ? pid : 1 - pid;

@@ -221,6 +221,9 @@ public:
 	void CloseDuelWindow();
 
 	void OpenDeckBuilder(bool from_arg);
+	bool OnCommonGuiEvent(const irr::SEvent& event);
+	bool OnCommonKeyEvent(const irr::SEvent& event);
+	bool OnCommonEvent(const irr::SEvent& event);
 
 	int LocalPlayer(int player) const;
 	int OppositePlayer(int player) const;
