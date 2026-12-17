@@ -152,7 +152,7 @@ void DeckBuilder::Terminate() {
 		game_->device->closeDevice();
 }
 bool DeckBuilder::OnEvent(const irr::SEvent& event) {
-	if(game_->dField.OnCommonEvent(event))
+	if(game_->OnCommonEvent(event))
 		return false;
 	auto& _datas = dataManager.GetDataTable();
 	if (event.EventType == irr::EET_GUI_EVENT) {

@@ -15,7 +15,7 @@ namespace ygo {
 MenuHandler::MenuHandler(Game* game) : game_(game) {
 }
 bool MenuHandler::OnEvent(const irr::SEvent& event) {
-	if(game_->dField.OnCommonEvent(event))
+	if(game_->OnCommonEvent(event))
 		return false;
 	switch(event.EventType) {
 	case irr::EET_GUI_EVENT: {
