@@ -93,6 +93,8 @@ namespace {
 			size_t eq = token.find('=');
 			if (eq == std::string_view::npos || eq == 0 || eq + 1 >= token.size())
 				return std::nullopt;
+			if (token.find_first_not_of(ws, eq + 1) == std::string_view::npos)
+				return std::nullopt;
 			std::string_view key = token.substr(0, eq);
 			unsigned int bit = 0;
 			if (key == "Name")
