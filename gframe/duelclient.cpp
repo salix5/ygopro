@@ -38,6 +38,7 @@ namespace {
 	std::mt19937 rnd{ std::random_device{}() };
 	std::uniform_real_distribution<float> real_dist{};
 	unsigned char duel_client_read[SIZE_NETWORK_BUFFER]{};
+	std::vector<std::wstring> pending_bot_args{};
 
 	bool is_refreshing{};
 	int match_kill{};
@@ -69,7 +70,7 @@ int DuelClient::WriteBufferEvent(bufferevent* bufev, const void* data, size_t si
 	return bufferevent_write(bufev, data, size);
 }
 
-bool DuelClient::StartClient(unsigned int ip, unsigned short port, bool create_game) {
+bool DuelClient::StartClient(unsigned int ip, unsigned short port, bool create_game, std::vector<std::wstring> bot_args) {
 	if(connect_state != CONNECT_STATE_NONE)
 		return false;
 	sockaddr_in sin;
@@ -90,6 +91,7 @@ bool DuelClient::StartClient(unsigned int ip, unsigned short port, bool create_g
 		client_base = 0;
 		return false;
 	}
+	pending_bot_args = std::move(bot_args);
 	connect_state = CONNECT_STATE_CONNECTING;
 	if(!create_game) {
 		timeval timeout = {5, 0};
@@ -278,6 +280,7 @@ void DuelClient::ClientThread() {
 	event_base_free(client_base);
 	client_bev = 0;
 	client_base = 0;
+	pending_bot_args.clear();
 	connect_state = CONNECT_STATE_NONE;
 }
 void DuelClient::HandleSTOCPacketLan(unsigned char* data, size_t len) {
@@ -641,12 +644,11 @@ void DuelClient::HandleSTOCPacketLan(unsigned char* data, size_t len) {
 			}
 		}
 		mainGame->dInfo.player_type = selftype;
-		if(mainGame->bot_mode && mainGame->bot_pending) {
-			std::vector<std::wstring> processArgs = mainGame->pending_bot_args;
-			mainGame->bot_pending = false;
-			mainGame->pending_bot_args.clear();
+		if (mainGame->bot_mode && pending_bot_args.size()) {
+			auto bot_args = std::move(pending_bot_args);
+			pending_bot_args.clear();
 			if(!is_host) break; // should not happen
-			if (!Game::SpawnAsync(Game::bot_executable_name, processArgs)) {
+			if (!Game::StartBot(bot_args)) {
 				StopClient();
 				// don't call NetServer::StopServer(), StopClient will trigger LeaveGame, which will call StopServer
 				mainGame->btnCreateHost->setEnabled(true);
