@@ -1564,6 +1564,7 @@ void Game::RefreshBot() {
 	if(!gameConf.enable_bot_mode)
 		return;
 	botInfo.clear();
+	randomSelectableBots.clear();
 	FILE* fp = std::fopen("bot.conf", "rb");
 	auto strip_newline = [](char* buf) {
 		size_t len = std::strlen(buf);
@@ -1598,7 +1599,7 @@ void Game::RefreshBot() {
 				auto parsed = ParseBotCommand(command);
 				if (!parsed) {
 					std::string log = "Warning: failed to parse bot command of ";
-					log += &linebuf[1];
+					log += linebuf;
 					ErrorLog(log.c_str());
 					continue;
 				}
@@ -1612,6 +1613,7 @@ void Game::RefreshBot() {
 				newinfo.support_new_master_rule = !!std::strstr(tags, "SUPPORT_NEW_MASTER_RULE");
 				newinfo.support_master_rule_2020 = !!std::strstr(tags, "SUPPORT_MASTER_RULE_2020");
 				newinfo.select_deckfile = !!std::strstr(tags, "SELECT_DECKFILE");
+				newinfo.is_random = newinfo.args.size() == 1 && newinfo.args[0].compare(0, randomBotKeyword.size(), randomBotKeyword) == 0;
 				int rule = cbBotRule->getSelected() + 3;
 				if((rule == 3 && newinfo.support_master_rule_3)
 					|| (rule == 4 && newinfo.support_new_master_rule)
@@ -1626,7 +1628,10 @@ void Game::RefreshBot() {
 	stBotInfo->setText(L"");
 	cbBotDeckCategory->setVisible(false);
 	cbBotDeck->setVisible(false);
-	for(const auto& bot : botInfo) {
+	for (const auto& bot : botInfo) {
+		if (!bot.is_random && !bot.select_deckfile) {
+			randomSelectableBots.push_back(bot);
+		}
 		lstBotList->addItem(bot.name.c_str());
 	}
 	if(botInfo.size() == 0) {
