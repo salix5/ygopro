@@ -48,6 +48,8 @@ extern char **environ;
 
 namespace fs = std::filesystem;
 
+namespace ygo {
+
 namespace {
 	std::optional<std::vector<std::string>> ParseBotCommand(std::string_view line) {
 		if (line.find('\\') != std::string_view::npos)
@@ -172,8 +174,6 @@ namespace {
 #endif
 	}
 }
-
-namespace ygo {
 
 Game* mainGame;
 
