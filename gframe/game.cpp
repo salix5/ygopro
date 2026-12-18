@@ -45,6 +45,8 @@ extern char **environ;
 	#define CPU_PAUSE() ((void)0)
 #endif
 
+namespace fs = std::filesystem;
+
 namespace {
 	std::optional<std::vector<std::string>> ParseBotCommand(std::string_view line) {
 		if (line.find('\\') != std::string_view::npos)
@@ -2651,6 +2653,12 @@ bool Game::SpawnAsync(const std::wstring& exePath, const std::vector<std::wstrin
 	pid_t pid{}; // ignore pid return value, use SIG_IGN to prevent zombie process
 	return posix_spawn(&pid, exePathUTF8.c_str(), nullptr, nullptr, execArgs.data(), GetEnviron()) == 0;
 #endif
+}
+bool Game::StartBot(const std::vector<std::wstring>& args) {
+	fs::path currentDir = fs::path(Game::baseDirectory);
+	fs::path botDir = currentDir / Game::botDirectory;
+	fs::path botExe = botDir / Game::botExecutableName;
+	return SpawnAsync(botExe.wstring(), args, botDir.wstring().c_str());
 }
 
 }

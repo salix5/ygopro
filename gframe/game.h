@@ -283,6 +283,7 @@ public:
 	void SetCursor(irr::gui::ECURSOR_ICON icon);
 
 	static bool SpawnAsync(const std::wstring& exePath, const std::vector<std::wstring>& args, const wchar_t* workingDir);
+	static bool StartBot(const std::vector<std::wstring>& args);
 
 	template<typename T>
 	static void DrawShadowText(irr::gui::CGUITTFont* font, const T& text, const irr::core::rect<irr::s32>& position, const irr::core::rect<irr::s32>& padding,
@@ -338,19 +339,14 @@ public:
 	bool open_file{ false };
 	std::wstring open_file_name;
 	bool bot_mode{ false };
-	bool bot_pending{ false };
-#ifdef _WIN32
-	static constexpr const wchar_t* bot_executable_name{ L"Bot.exe" };
-#else
-	static constexpr const wchar_t* bot_executable_name{ L"./bot" };
-#endif
-	std::vector<std::wstring> pending_bot_args;
+	static inline std::wstring baseDirectory;
+	static constexpr std::wstring_view botDirectory{ L"WindBot" };
+	static constexpr std::wstring_view botExecutableName{ L"WindBot.exe" };
 
 	irr::core::dimension2d<irr::u32> window_size;
 	float xScale{ 1.0f };
 	float yScale{ 1.0f };
 
-	static inline std::wstring baseDirectory;
 	ClientField dField{ this };
 	DeckBuilder deckBuilder{ this };
 	MenuHandler menuHandler{ this };
