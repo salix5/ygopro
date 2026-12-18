@@ -282,7 +282,6 @@ public:
 	void FlashWindow();
 	void SetCursor(irr::gui::ECURSOR_ICON icon);
 
-	static bool SpawnAsync(const std::wstring& exePath, const std::vector<std::wstring>& args, const wchar_t* workingDir);
 	static bool StartBot(const std::vector<std::wstring>& args);
 
 	template<typename T>

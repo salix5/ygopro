@@ -119,6 +119,55 @@ namespace {
 
 		return args;
 	}
+
+	bool SpawnAsync(const std::wstring& exePath, const std::vector<std::wstring>& args, const wchar_t* workingDir) {
+#ifdef _WIN32
+		std::wstring cmdLine = L"\"" + exePath + L"\"";
+		for (const auto& arg : args) {
+			cmdLine += L" \"" + arg + L"\"";
+		}
+		STARTUPINFOW si{};
+		PROCESS_INFORMATION pi{};
+		si.cb = sizeof(si);
+
+		if (!CreateProcessW(
+			exePath.c_str(),
+			cmdLine.data(),
+			nullptr,
+			nullptr,
+			FALSE,
+			0,
+			nullptr,
+			workingDir,
+			&si,
+			&pi)) {
+			return false;
+		}
+
+		CloseHandle(pi.hThread);
+		CloseHandle(pi.hProcess);
+		return true;
+#else
+		std::string exePathUTF8 = BufferIO::EncodeUTF8String(exePath.data());
+
+		std::vector<std::string> utf8Args;
+		utf8Args.reserve(args.size() + 1);
+		utf8Args.emplace_back(exePathUTF8);
+		for (const auto& arg : args) {
+			utf8Args.push_back(BufferIO::EncodeUTF8String(arg.data()));
+		}
+
+		std::vector<char*> execArgs;
+		execArgs.reserve(utf8Args.size() + 1);
+		for (auto& arg : utf8Args) {
+			execArgs.push_back(arg.data());
+		}
+		execArgs.push_back(nullptr);
+
+		pid_t pid{}; // ignore pid return value, use SIG_IGN to prevent zombie process
+		return posix_spawn(&pid, exePathUTF8.c_str(), nullptr, nullptr, execArgs.data(), GetEnviron()) == 0;
+#endif
+	}
 }
 
 namespace ygo {
@@ -2604,55 +2653,6 @@ void Game::SetCursor(irr::gui::ECURSOR_ICON icon) {
 	if(cursor->getActiveIcon() != icon) {
 		cursor->setActiveIcon(icon);
 	}
-}
-bool Game::SpawnAsync(const std::wstring& exePath, const std::vector<std::wstring>& args, const wchar_t* workingDir) {
-#ifdef _WIN32
-	std::wstring cmdLine = L"\"" + exePath + L"\"";
-	for (const auto& arg : args) {
-		cmdLine += L" \"" + arg + L"\"";
-	}
-
-	STARTUPINFOW si{};
-	PROCESS_INFORMATION pi{};
-	si.cb = sizeof(si);
-
-	if (!CreateProcessW(
-		exePath.c_str(),
-		cmdLine.data(),
-		nullptr,
-		nullptr,
-		FALSE,
-		CREATE_NO_WINDOW,
-		nullptr,
-		workingDir,
-		&si,
-		&pi)) {
-		return false;
-	}
-
-	CloseHandle(pi.hThread);
-	CloseHandle(pi.hProcess);
-	return true;
-#else
-	std::string exePathUTF8 = BufferIO::EncodeUTF8String(exePath.data());
-
-	std::vector<std::string> utf8Args;
-	utf8Args.reserve(args.size() + 1);
-	utf8Args.emplace_back(exePathUTF8);
-	for (const auto& arg : args) {
-		utf8Args.push_back(BufferIO::EncodeUTF8String(arg.data()));
-	}
-
-	std::vector<char*> execArgs;
-	execArgs.reserve(utf8Args.size() + 1);
-	for (auto& arg : utf8Args) {
-		execArgs.push_back(arg.data());
-	}
-	execArgs.push_back(nullptr);
-
-	pid_t pid{}; // ignore pid return value, use SIG_IGN to prevent zombie process
-	return posix_spawn(&pid, exePathUTF8.c_str(), nullptr, nullptr, execArgs.data(), GetEnviron()) == 0;
-#endif
 }
 bool Game::StartBot(const std::vector<std::wstring>& args) {
 	fs::path currentDir = fs::path(Game::baseDirectory);
