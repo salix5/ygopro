@@ -51,13 +51,11 @@ namespace ygo {
 
 namespace {
 	std::optional<std::vector<std::string>> ParseBotCommand(std::string_view line) {
+		static_assert(std::size(Game::validKeys) > 3 && Game::validKeys[3] == "Random");
 		if (line.find('\\') != std::string_view::npos)
 			return std::nullopt;
 
-		constexpr std::string_view ws = " \t\v\r\n";
-		constexpr unsigned int KEY_NAME = 1u << 0;
-		constexpr unsigned int KEY_DECK = 1u << 1;
-		constexpr unsigned int KEY_DIALOG = 1u << 2;
+		constexpr std::string_view ws = " \t";
 		constexpr unsigned int KEY_RANDOM = 1u << 3;
 		unsigned int seen_keys = 0;
 		std::vector<std::string> args;
@@ -99,15 +97,13 @@ namespace {
 				return std::nullopt;
 			std::string_view key = token.substr(0, eq);
 			unsigned int bit = 0;
-			if (key == "Name")
-				bit = KEY_NAME;
-			else if (key == "Deck")
-				bit = KEY_DECK;
-			else if (key == "Dialog")
-				bit = KEY_DIALOG;
-			else if (key == "Random")
-				bit = KEY_RANDOM;
-			else
+			for (size_t i = 0; i < std::size(Game::validKeys); ++i) {
+				if (key == Game::validKeys[i]) {
+					bit = 1u << i;
+					break;
+				}
+			}
+			if (bit == 0)
 				return std::nullopt;
 
 			if ((seen_keys & bit) != 0)
@@ -116,7 +112,7 @@ namespace {
 			args.emplace_back(token);
 		}
 
-		if (seen_keys == 0)
+		if (args.empty())
 			return std::nullopt;
 		if ((seen_keys & KEY_RANDOM) && (seen_keys != KEY_RANDOM))
 			return std::nullopt;
