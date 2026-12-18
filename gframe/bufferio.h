@@ -100,7 +100,7 @@ public:
 		std::mbstate_t state{};
 		const wchar_t* src = wstr.c_str();
 		size_t len = std::wcsrtombs(nullptr, &src, 0, &state);
-		if (len == static_cast<size_t>(-1))
+		if (len == static_cast<size_t>(-1) || len == 0)
 			return std::string();
 		std::string result(len, '\0');
 		state = std::mbstate_t{};
@@ -127,7 +127,7 @@ public:
 		std::mbstate_t state{};
 		const char* src = str.c_str();
 		size_t len = std::mbsrtowcs(nullptr, &src, 0, &state);
-		if (len == static_cast<size_t>(-1))
+		if (len == static_cast<size_t>(-1) || len == 0)
 			return std::wstring();
 		std::wstring result(len, L'\0');
 		state = std::mbstate_t{};
