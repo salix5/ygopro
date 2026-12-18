@@ -346,6 +346,7 @@ public:
 	static inline std::wstring baseDirectory;
 	static constexpr std::wstring_view botDirectory{ L"WindBot" };
 	static constexpr std::wstring_view botExecutableName{ L"WindBot.exe" };
+	static constexpr std::string_view validKeys[] = { "Name", "Deck", "Dialog", "Random" };
 	static constexpr std::wstring_view randomBotKeyword{ L"Random=" };
 
 	irr::core::dimension2d<irr::u32> window_size;
