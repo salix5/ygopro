@@ -25,7 +25,7 @@ private:
 
 public:
 	static unsigned char selftype;
-	static bool StartClient(unsigned int ip, unsigned short port, bool create_game = true);
+	static bool StartClient(unsigned int ip, unsigned short port, bool create_game = true, std::vector<std::wstring> bot_args = {});
 	static void ConnectTimeout(EventSocket fd, short events, void* arg);
 	static void StopClient(unsigned reason = CLIENT_CLOSE_REASON_STOP);
 	static void ClientRead(bufferevent* bev, void* ctx);
