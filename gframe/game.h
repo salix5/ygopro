@@ -154,6 +154,7 @@ struct BotInfo {
 	bool support_new_master_rule{ false };
 	bool support_master_rule_2020{ false };
 	bool select_deckfile{ false };
+	bool is_random{ false };
 };
 
 struct FadingUnit {
@@ -305,6 +306,7 @@ public:
 	std::vector<int> logParam;
 	std::wstring chatMsg[8];
 	std::vector<BotInfo> botInfo;
+	std::vector<BotInfo> randomSelectableBots;
 
 	int hideChatTimer{};
 	bool hideChat{};
@@ -344,6 +346,7 @@ public:
 	static inline std::wstring baseDirectory;
 	static constexpr std::wstring_view botDirectory{ L"WindBot" };
 	static constexpr std::wstring_view botExecutableName{ L"WindBot.exe" };
+	static constexpr std::wstring_view randomBotKeyword{ L"Random=" };
 
 	irr::core::dimension2d<irr::u32> window_size;
 	float xScale{ 1.0f };
