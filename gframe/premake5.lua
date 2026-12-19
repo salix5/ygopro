@@ -96,10 +96,10 @@ project "YGOPro"
         libdirs { _MAIN_SCRIPT_DIR .. "/vcpkg_installed/x64-mingw-static/lib" }
 
     filter { "system:windows", "action:vs*", "configurations:Release" }
-        links { "jpeg", "libpng16", "libzs" }
+        links { "jpeg", "libpng16", "libzs", "physfs-static" }
 
     filter { "system:windows", "action:vs*", "configurations:Debug" }
-        links { "jpeg", "libpng16d", "libzsd" }
+        links { "jpeg", "libpng16d", "libzsd", "physfs-static" }
     
     filter { "action:gmake" }
-        links { "jpeg", "png", "z" }
+        links { "jpeg", "png", "z", "physfs" }

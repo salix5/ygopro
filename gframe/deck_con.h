@@ -83,7 +83,6 @@ public:
 	const LFList* filterList{};
 	std::vector<const CardDataC*> results;
 	wchar_t result_string[8]{};
-	std::vector<std::wstring> expansionPacks;
 
 private:
 	bool push_main(const CardDataC* pointer, int seq = -1);

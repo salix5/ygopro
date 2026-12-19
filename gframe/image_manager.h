@@ -1,21 +1,18 @@
 #ifndef IMAGEMANAGER_H
 #define IMAGEMANAGER_H
 
+#include <cstddef>
+#include <cstdint>
 #include <unordered_map>
 #include <queue>
 #include <mutex>
+#include <vector>
 #include <irrTypes.h>
 
-namespace irr {
-	class IrrlichtDevice;
-	namespace io {
-		class IFileSystem;
-	}
-	namespace video {
-		class IImage;
-		class ITexture;
-		class IVideoDriver;
-	}
+namespace irr::video {
+	class IImage;
+	class ITexture;
+	class IVideoDriver;
 }
 
 namespace ygo {
@@ -23,12 +20,16 @@ namespace ygo {
 class ImageManager {
 private:
 	irr::video::ITexture* addTexture(const char* name, irr::video::IImage* srcimg, irr::s32 width, irr::s32 height);
+	irr::video::ITexture* addTexture(const char* filename);
+	irr::video::IImage* createImageFromFile(const char* filename);
+	irr::video::IVideoDriver* driver{};
+	bool hasExpansions{};
 public:
-	bool Initial();
-	void SetDevice(irr::IrrlichtDevice* dev);
+	bool Initial(irr::video::IVideoDriver* drv);
 	void ClearTexture();
 	void ResizeTexture();
 	irr::video::ITexture* GetTextureFromFile(const char* file, irr::s32 width, irr::s32 height);
+	irr::video::ITexture* GetTextureFromVirtual(const char* file, irr::s32 width, irr::s32 height);
 	irr::video::IImage* GetImage(int code, irr::s32 targetWidth = 0, irr::s32 targetHeight = 0);
 	irr::video::ITexture* GetTexture(int code, irr::s32 width, irr::s32 height);
 	irr::video::ITexture* GetTexture(int code, bool fit = false);
@@ -36,6 +37,7 @@ public:
 	irr::video::ITexture* GetTextureThumb(int code);
 	irr::video::ITexture* GetTextureField(int code);
 	irr::video::ITexture* GetTextureButton(int code, bool defense = false);
+	irr::video::IImage* CreateImageFromMemory(const std::vector<uint8_t>& buffer, const char* filename);
 	static void LoadThumbThread();
 
 	static constexpr size_t MAX_IMAGE_SIZE = 16 * 1024 * 1024;
@@ -48,9 +50,6 @@ public:
 	std::queue<int> tThumbLoadingCodes;
 	std::mutex tThumbLoadingMutex;
 	bool tThumbLoadingThreadRunning;
-	irr::IrrlichtDevice* device;
-	irr::video::IVideoDriver* driver;
-	irr::io::IFileSystem* irrFileSystem;
 	irr::video::ITexture* tCover[2];
 	irr::video::ITexture* tButtonFacedown[2];
 	irr::video::ITexture* tButtonFacedownDefense[2];

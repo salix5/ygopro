@@ -352,7 +352,7 @@ jobs:
     - name: Install dependencies
       run: |
         sudo apt-get update
-        sudo apt-get install -y libgl1-mesa-dev libjpeg-dev libpng-dev zlib1g-dev libvorbis-dev
+        sudo apt-get install -y libgl1-mesa-dev libjpeg-dev libpng-dev zlib1g-dev libvorbis-dev libphysfs-dev
 
     - name: Install dependencies (dynamic link)
       if: matrix.static-link != true
@@ -467,7 +467,7 @@ jobs:
 
     - name: Install dependencies
       run: |
-        brew install libjpeg-turbo libpng libvorbis
+        brew install libjpeg-turbo libpng libvorbis physfs
 
     - name: Install dependencies (dynamic link)
       if: matrix.static-link != true
