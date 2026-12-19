@@ -335,21 +335,22 @@ bool DeckManager::LoadSide(Deck& deck, uint32_t dbuf[], uint32_t mainc, uint32_t
 	return true;
 }
 void DeckManager::GetCategoryPath(wchar_t* ret, int index, const wchar_t* text) {
-	switch(index) {
+	constexpr wchar_t packDir[] = L"pack";
+	constexpr wchar_t deckDir[] = L"deck";
+	switch (index) {
 	case DECK_CATEGORY_PACK:
-		std::wmemcpy(ret, L"pack", 5);
+		std::wmemcpy(ret, packDir, std::size(packDir));
 		break;
 	case DECK_CATEGORY_BOT:
-		std::wmemcpy(ret, mainGame->gameConf.bot_deck_path, 256);
+		std::wmemcpy(ret, mainGame->gameConf.bot_deck_path, std::size(mainGame->gameConf.bot_deck_path));
 		break;
 	case -1:
 	case DECK_CATEGORY_NONE:
 	case DECK_CATEGORY_SEPARATOR:
-		// Add "./" otherwise IrrFileSystem may open file in expansion archives instead of the local deck directory.
-		std::wmemcpy(ret, L"./deck", 7);
+		std::wmemcpy(ret, deckDir, std::size(deckDir));
 		break;
 	default:
-		std::swprintf(ret, 256, L"./deck/%ls", text);
+		std::swprintf(ret, 256, L"deck/%ls", text);
 		break;
 	}
 }
@@ -369,8 +370,7 @@ void DeckManager::GetDeckFile(wchar_t* ret, int category_index, const wchar_t* c
 		ret[0] = 0;
 		return;
 	}
-	std::wcsncpy(ret, filepath, 256);
-	ret[255] = 0;
+	std::wmemcpy(ret, filepath, std::size(filepath));
 }
 bool DeckManager::LoadCurrentDeck(const wchar_t* file, bool is_packlist) {
 	current_deck.clear();
