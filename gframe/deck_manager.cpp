@@ -398,7 +398,7 @@ bool DeckManager::LoadCurrentDeck(int category_index, const wchar_t* category_na
 	return true;
 }
 bool DeckManager::SaveDeck(const Deck& deck, const wchar_t* file) {
-	if(!FileUtils::IsDirExists(L"./deck") && !FileUtils::MakeDir(L"./deck"))
+	if(!FileUtils::IsDirExists(L"deck") && !FileUtils::MakeDir(L"deck"))
 		return false;
 	FILE* fp = FileUtils::mywfopen(file, "w");
 	if(!fp)
@@ -458,19 +458,19 @@ bool DeckManager::GenerateTestScript(const Deck& deck, const wchar_t* base_name)
 	return true;
 }
 bool DeckManager::CreateCategory(const wchar_t* name) {
-	if(!FileUtils::IsDirExists(L"./deck") && !FileUtils::MakeDir(L"./deck"))
+	if(!FileUtils::IsDirExists(L"deck") && !FileUtils::MakeDir(L"deck"))
 		return false;
 	if(name[0] == 0)
 		return false;
 	if(std::wcschr(name, L'/') || std::wcschr(name, L'\\'))
 		return false;
 	wchar_t localname[256];
-	if (myswprintf(localname, L"./deck/%ls", name) <= 0)
+	if (myswprintf(localname, L"deck/%ls", name) <= 0)
 		return false;
 	return FileUtils::MakeDir(localname);
 }
 bool DeckManager::RenameCategory(const wchar_t* oldname, const wchar_t* newname) {
-	if(!FileUtils::IsDirExists(L"./deck") && !FileUtils::MakeDir(L"./deck"))
+	if(!FileUtils::IsDirExists(L"deck") && !FileUtils::MakeDir(L"deck"))
 		return false;
 	if(newname[0] == 0)
 		return false;
@@ -480,9 +480,9 @@ bool DeckManager::RenameCategory(const wchar_t* oldname, const wchar_t* newname)
 		return false;
 	wchar_t oldlocalname[256];
 	wchar_t newlocalname[256];
-	if (myswprintf(oldlocalname, L"./deck/%ls", oldname) <= 0)
+	if (myswprintf(oldlocalname, L"deck/%ls", oldname) <= 0)
 		return false;
-	if (myswprintf(newlocalname, L"./deck/%ls", newname) <= 0)
+	if (myswprintf(newlocalname, L"deck/%ls", newname) <= 0)
 		return false;
 	return FileUtils::Rename(oldlocalname, newlocalname);
 }
@@ -490,14 +490,14 @@ bool DeckManager::DeleteCategory(const wchar_t* name) {
 	if (std::wcschr(name, L'/') || std::wcschr(name, L'\\'))
 		return false;
 	wchar_t localname[256];
-	if (myswprintf(localname, L"./deck/%ls", name) <= 0)
+	if (myswprintf(localname, L"deck/%ls", name) <= 0)
 		return false;
 	if(!FileUtils::IsDirExists(localname))
 		return false;
 	return FileUtils::DeleteDir(localname);
 }
 bool DeckManager::SaveDeckArray(const DeckArray& deck, const wchar_t* name) {
-	if (!FileUtils::IsDirExists(L"./deck") && !FileUtils::MakeDir(L"./deck"))
+	if (!FileUtils::IsDirExists(L"deck") && !FileUtils::MakeDir(L"deck"))
 		return false;
 	FILE* fp = FileUtils::mywfopen(name, "w");
 	if (!fp)
