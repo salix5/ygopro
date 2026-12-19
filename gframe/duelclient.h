@@ -1,6 +1,7 @@
 #ifndef DUELCLIENT_H
 #define DUELCLIENT_H
 
+#include <string>
 #include <vector>
 #include "bufferio.h"
 #include "deck.h"
