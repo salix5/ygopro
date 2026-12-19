@@ -483,7 +483,7 @@ bool MenuHandler::OnEvent(const irr::SEvent& event) {
 					break;
 				const wchar_t* name = game_->lstSinglePlayList->getListItem(sel);
 				wchar_t fname[256];
-				myswprintf(fname, L"./single/%ls", name);
+				myswprintf(fname, L"single/%ls", name);
 				FILE* fp = FileUtils::mywfopen(fname, "r");
 				if(!fp) {
 					game_->stSinglePlayInfo->setText(L"");

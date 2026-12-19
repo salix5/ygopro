@@ -217,7 +217,7 @@ bool ReplayMode::StartDuel() {
 				new_tag_card(pduel, code, 1, LOCATION_EXTRA);
 		}
 	} else {
-		std::string full_path = "./single/" + cur_replay.script_name;
+		std::string full_path = "single/" + cur_replay.script_name;
 		if(!preload_script(pduel, full_path.c_str())) {
 			return false;
 		}

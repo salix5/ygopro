@@ -1539,7 +1539,7 @@ void Game::RefreshSingleplay() {
 	lstSinglePlayList->clear();
 	stSinglePlayInfo->setText(L"");
 	std::vector<std::wstring> singleplay_files;
-	FileUtils::TraversalDir(L"./single", [&singleplay_files](const std::filesystem::path& fpath, bool isdir) {
+	FileUtils::TraversalDir(L"single", [&singleplay_files](const std::filesystem::path& fpath, bool isdir) {
 		if (isdir)
 			return;
 		if (IsExtension(fpath.extension().u8string(), ".lua"))
