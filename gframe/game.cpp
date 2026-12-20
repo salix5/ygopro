@@ -226,6 +226,8 @@ bool Game::Initialize() {
 	deckManager.LoadLFList();
 	if (gameConf.default_lflist < 0 || gameConf.default_lflist >= deckManager._lfList.size())
 		gameConf.default_lflist = 0;
+	if (gameConf.default_rule < MASTER_RULE3 || gameConf.default_rule > CURRENT_RULE)
+		gameConf.default_rule = CURRENT_RULE;
 	driver = device->getVideoDriver();
 	driver->setTextureCreationFlag(irr::video::ETCF_CREATE_MIP_MAPS, false);
 	driver->setTextureCreationFlag(irr::video::ETCF_OPTIMIZED_FOR_QUALITY, true);
@@ -1803,8 +1805,6 @@ void Game::LoadConfig(const char* file) {
 			gameConf.default_lflist = std::strtol(valbuf, nullptr, 10);
 		} else if(!std::strcmp(strbuf, "default_rule")) {
 			gameConf.default_rule = std::strtol(valbuf, nullptr, 10);
-			if(gameConf.default_rule <= 0)
-				gameConf.default_rule = DEFAULT_DUEL_RULE;
 		} else if(!std::strcmp(strbuf, "hide_setname")) {
 			gameConf.hide_setname = std::strtol(valbuf, nullptr, 10);
 		} else if(!std::strcmp(strbuf, "hide_hint_button")) {
@@ -1941,7 +1941,7 @@ void Game::SaveConfig() {
 	std::fprintf(fp, "mute_spectators = %d\n", (chkIgnore2->isChecked() ? 1 : 0));
 	std::fprintf(fp, "use_lflist = %d\n", gameConf.use_lflist);
 	std::fprintf(fp, "default_lflist = %d\n", gameConf.default_lflist);
-	std::fprintf(fp, "default_rule = %d\n", gameConf.default_rule == DEFAULT_DUEL_RULE ? 0 : gameConf.default_rule);
+	std::fprintf(fp, "default_rule = %d\n", gameConf.default_rule);
 	std::fprintf(fp, "hide_setname = %d\n", gameConf.hide_setname);
 	std::fprintf(fp, "hide_hint_button = %d\n", gameConf.hide_hint_button);
 	std::fprintf(fp, "#control_mode = 0: Key A/S/D/R Chain Buttons. control_mode = 1: MouseLeft/MouseRight/NULL/F9 Without Chain Buttons\n");
