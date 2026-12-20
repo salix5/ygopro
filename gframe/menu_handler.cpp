@@ -295,7 +295,7 @@ bool MenuHandler::OnEvent(const irr::SEvent& event) {
 				}
 				replay_filename[len - extension_len] = 0;
 				for (size_t i = 0; i < replay.decks.size(); ++i) {
-					if (myswprintf(filename, L"./deck/%ls-p%d %ls.ydk", replay_filename, i + 1, namebuf[i]) <= 0)
+					if (myswprintf(filename, L"deck/%ls-p%d %ls.ydk", replay_filename, i + 1, namebuf[i]) <= 0)
 						continue;
 					replay.SaveDeck(i, filename);
 				}
@@ -483,7 +483,7 @@ bool MenuHandler::OnEvent(const irr::SEvent& event) {
 					break;
 				const wchar_t* name = game_->lstSinglePlayList->getListItem(sel);
 				wchar_t fname[256];
-				myswprintf(fname, L"./single/%ls", name);
+				myswprintf(fname, L"single/%ls", name);
 				FILE* fp = FileUtils::mywfopen(fname, "r");
 				if(!fp) {
 					game_->stSinglePlayInfo->setText(L"");

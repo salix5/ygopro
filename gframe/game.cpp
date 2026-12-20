@@ -1439,7 +1439,7 @@ void Game::RefreshCategoryDeck(irr::gui::IGUIComboBox* cbCategory, irr::gui::IGU
 	cbCategory->addItem(dataManager.GetSysString(1452));
 	cbCategory->addItem(dataManager.GetSysString(1453));
 	std::vector<std::wstring> categories;
-	FileUtils::TraversalDir("./deck", [&categories](const std::filesystem::path& fpath, bool isdir) {
+	FileUtils::TraversalDir("deck", [&categories](const std::filesystem::path& fpath, bool isdir) {
 		if (!isdir)
 			return;
 		categories.push_back(fpath.filename().wstring());
@@ -1539,7 +1539,7 @@ void Game::RefreshSingleplay() {
 	lstSinglePlayList->clear();
 	stSinglePlayInfo->setText(L"");
 	std::vector<std::wstring> singleplay_files;
-	FileUtils::TraversalDir(L"./single", [&singleplay_files](const std::filesystem::path& fpath, bool isdir) {
+	FileUtils::TraversalDir(L"single", [&singleplay_files](const std::filesystem::path& fpath, bool isdir) {
 		if (isdir)
 			return;
 		if (IsExtension(fpath.extension().u8string(), ".lua"))
@@ -1749,8 +1749,10 @@ void Game::LoadConfig(const char* file) {
 		}
 	}
 	std::fclose(fp);
-	if (!gameConf.bot_deck_path[0])
-		std::wcsncpy(gameConf.bot_deck_path, L"./deck", 7);
+	if (gameConf.bot_deck_path[0] == 0) {
+		constexpr wchar_t deckDir[] = L"WindBot/Decks";
+		std::wmemcpy(gameConf.bot_deck_path, deckDir, std::size(deckDir));
+	}
 }
 void Game::SaveConfig() {
 	FileUtils::RemoveFile("load-once.conf");

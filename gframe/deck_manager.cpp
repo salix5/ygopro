@@ -335,21 +335,22 @@ bool DeckManager::LoadSide(Deck& deck, uint32_t dbuf[], uint32_t mainc, uint32_t
 	return true;
 }
 void DeckManager::GetCategoryPath(wchar_t* ret, int index, const wchar_t* text) {
-	switch(index) {
+	constexpr wchar_t packDir[] = L"pack";
+	constexpr wchar_t deckDir[] = L"deck";
+	switch (index) {
 	case DECK_CATEGORY_PACK:
-		std::wmemcpy(ret, L"pack", 5);
+		std::wmemcpy(ret, packDir, std::size(packDir));
 		break;
 	case DECK_CATEGORY_BOT:
-		std::wmemcpy(ret, mainGame->gameConf.bot_deck_path, 256);
+		std::wmemcpy(ret, mainGame->gameConf.bot_deck_path, std::size(mainGame->gameConf.bot_deck_path));
 		break;
 	case -1:
 	case DECK_CATEGORY_NONE:
 	case DECK_CATEGORY_SEPARATOR:
-		// Add "./" otherwise IrrFileSystem may open file in expansion archives instead of the local deck directory.
-		std::wmemcpy(ret, L"./deck", 7);
+		std::wmemcpy(ret, deckDir, std::size(deckDir));
 		break;
 	default:
-		std::swprintf(ret, 256, L"./deck/%ls", text);
+		std::swprintf(ret, 256, L"deck/%ls", text);
 		break;
 	}
 }
@@ -358,7 +359,8 @@ void DeckManager::GetDeckFile(wchar_t* ret, int category_index, const wchar_t* c
 		ret[0] = 0;
 		return;
 	}
-	if (std::wcschr(deckname, L'/') || std::wcschr(deckname, L'\\')) {
+	std::wstring_view stem(deckname);
+	if (stem.empty() ||stem.find(L'/') != std::wstring_view::npos || stem.find(L'\\') != std::wstring_view::npos) {
 		ret[0] = 0;
 		return;
 	}
@@ -369,8 +371,7 @@ void DeckManager::GetDeckFile(wchar_t* ret, int category_index, const wchar_t* c
 		ret[0] = 0;
 		return;
 	}
-	std::wcsncpy(ret, filepath, 256);
-	ret[255] = 0;
+	std::wmemcpy(ret, filepath, std::size(filepath));
 }
 bool DeckManager::LoadCurrentDeck(const wchar_t* file, bool is_packlist) {
 	current_deck.clear();
@@ -398,7 +399,7 @@ bool DeckManager::LoadCurrentDeck(int category_index, const wchar_t* category_na
 	return true;
 }
 bool DeckManager::SaveDeck(const Deck& deck, const wchar_t* file) {
-	if(!FileUtils::IsDirExists(L"./deck") && !FileUtils::MakeDir(L"./deck"))
+	if(!FileUtils::IsDirExists(L"deck") && !FileUtils::MakeDir(L"deck"))
 		return false;
 	FILE* fp = FileUtils::mywfopen(file, "w");
 	if(!fp)
@@ -420,14 +421,15 @@ bool DeckManager::DeleteDeck(const wchar_t* file) {
 	return FileUtils::RemoveFile(file);
 }
 bool DeckManager::GenerateTestScript(const Deck& deck, const wchar_t* base_name) {
-	if (!FileUtils::IsDirExists(L"./single") && !FileUtils::MakeDir(L"./single"))
+	if (!FileUtils::IsDirExists(L"single") && !FileUtils::MakeDir(L"single"))
 		return false;
-	if (std::wcschr(base_name, L'/') || std::wcschr(base_name, L'\\'))
+	std::wstring_view stem(base_name);
+	if (stem.empty() || stem.find(L'/') != std::wstring_view::npos || stem.find(L'\\') != std::wstring_view::npos)
 		return false;
 	if (deck.main.empty())
 		return false;
 	wchar_t path[256]{};
-	if (myswprintf(path, L"./single/%ls.lua", base_name) <= 0)
+	if (myswprintf(path, L"single/%ls.lua", base_name) <= 0)
 		return false;
 	FILE* fp = FileUtils::mywfopen(path, "w");
 	if (!fp)
@@ -458,46 +460,46 @@ bool DeckManager::GenerateTestScript(const Deck& deck, const wchar_t* base_name)
 	return true;
 }
 bool DeckManager::CreateCategory(const wchar_t* name) {
-	if(!FileUtils::IsDirExists(L"./deck") && !FileUtils::MakeDir(L"./deck"))
+	if(!FileUtils::IsDirExists(L"deck") && !FileUtils::MakeDir(L"deck"))
 		return false;
-	if(name[0] == 0)
-		return false;
-	if(std::wcschr(name, L'/') || std::wcschr(name, L'\\'))
+	std::wstring_view dir(name);
+	if(dir.empty() || dir.find(L'/') != std::wstring_view::npos || dir.find(L'\\') != std::wstring_view::npos)
 		return false;
 	wchar_t localname[256];
-	if (myswprintf(localname, L"./deck/%ls", name) <= 0)
+	if (myswprintf(localname, L"deck/%ls", name) <= 0)
 		return false;
 	return FileUtils::MakeDir(localname);
 }
 bool DeckManager::RenameCategory(const wchar_t* oldname, const wchar_t* newname) {
-	if(!FileUtils::IsDirExists(L"./deck") && !FileUtils::MakeDir(L"./deck"))
+	if(!FileUtils::IsDirExists(L"deck") && !FileUtils::MakeDir(L"deck"))
 		return false;
-	if(newname[0] == 0)
+	std::wstring_view oldDir(oldname);
+	std::wstring_view newDir(newname);
+	if (oldDir.empty() || oldDir.find(L'/') != std::wstring_view::npos || oldDir.find(L'\\') != std::wstring_view::npos)
 		return false;
-	if (std::wcschr(oldname, L'/') || std::wcschr(oldname, L'\\'))
-		return false;
-	if (std::wcschr(newname, L'/') || std::wcschr(newname, L'\\'))
+	if (newDir.empty() || newDir.find(L'/') != std::wstring_view::npos || newDir.find(L'\\') != std::wstring_view::npos)
 		return false;
 	wchar_t oldlocalname[256];
 	wchar_t newlocalname[256];
-	if (myswprintf(oldlocalname, L"./deck/%ls", oldname) <= 0)
+	if (myswprintf(oldlocalname, L"deck/%ls", oldname) <= 0)
 		return false;
-	if (myswprintf(newlocalname, L"./deck/%ls", newname) <= 0)
+	if (myswprintf(newlocalname, L"deck/%ls", newname) <= 0)
 		return false;
 	return FileUtils::Rename(oldlocalname, newlocalname);
 }
 bool DeckManager::DeleteCategory(const wchar_t* name) {
-	if (std::wcschr(name, L'/') || std::wcschr(name, L'\\'))
+	std::wstring_view dir(name);
+	if (dir.empty() || dir.find(L'/') != std::wstring_view::npos || dir.find(L'\\') != std::wstring_view::npos)
 		return false;
 	wchar_t localname[256];
-	if (myswprintf(localname, L"./deck/%ls", name) <= 0)
+	if (myswprintf(localname, L"deck/%ls", name) <= 0)
 		return false;
 	if(!FileUtils::IsDirExists(localname))
 		return false;
 	return FileUtils::DeleteDir(localname);
 }
 bool DeckManager::SaveDeckArray(const DeckArray& deck, const wchar_t* name) {
-	if (!FileUtils::IsDirExists(L"./deck") && !FileUtils::MakeDir(L"./deck"))
+	if (!FileUtils::IsDirExists(L"deck") && !FileUtils::MakeDir(L"deck"))
 		return false;
 	FILE* fp = FileUtils::mywfopen(name, "w");
 	if (!fp)

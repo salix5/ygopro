@@ -201,7 +201,8 @@ bool Replay::OpenReplay(const wchar_t* name) {
 	return true;
 }
 bool Replay::DeleteReplay(const wchar_t* name) {
-	if (std::wcschr(name, L'/') || std::wcschr(name, L'\\'))
+	std::wstring_view filename(name);
+	if (filename.empty() || filename.find(L'/') != std::wstring_view::npos || filename.find(L'\\') != std::wstring_view::npos)
 		return false;
 	wchar_t fname[256];
 	if(myswprintf(fname, L"./replay/%ls", name) <= 0)
@@ -211,9 +212,11 @@ bool Replay::DeleteReplay(const wchar_t* name) {
 bool Replay::RenameReplay(const wchar_t* oldname, const wchar_t* newname) {
 	wchar_t old_path[256];
 	wchar_t new_path[256];
-	if (std::wcschr(oldname, L'/') || std::wcschr(oldname, L'\\'))
+	std::wstring_view oldFilename(oldname);
+	std::wstring_view newFilename(newname);
+	if (oldFilename.empty() || oldFilename.find(L'/') != std::wstring_view::npos || oldFilename.find(L'\\') != std::wstring_view::npos)
 		return false;
-	if (std::wcschr(newname, L'/') || std::wcschr(newname, L'\\'))
+	if (newFilename.empty() || newFilename.find(L'/') != std::wstring_view::npos || newFilename.find(L'\\') != std::wstring_view::npos)
 		return false;
 	if (myswprintf(old_path, L"./replay/%ls", oldname) <= 0)
 		return false;
