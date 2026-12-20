@@ -375,11 +375,13 @@ void DeckManager::GetDeckFile(wchar_t* ret, int category_index, const wchar_t* c
 }
 bool DeckManager::LoadCurrentDeck(const wchar_t* file, bool is_packlist) {
 	current_deck.clear();
-	std::string utf8_name = BufferIO::EncodeUTF8String(file);
-	if (utf8_name.empty())
+	std::wstring_view filename(file);
+	if (filename.empty()) {
 		return false;
-	auto content = FileUtils::ReadLocalFile(utf8_name.c_str(), MAX_YDK_SIZE);
+	}
+	auto content = FileUtils::ReadLocalFile(filename, MAX_YDK_SIZE);
 	if (!content && is_packlist) {
+		std::string utf8_name = BufferIO::EncodeUTF8String(std::wstring(filename));
 		content = FileUtils::ReadVirtualFile(utf8_name.c_str(), MAX_YDK_SIZE);
 	}
 	if (!content) {
