@@ -478,9 +478,9 @@ jobs:
       id: premake
       uses: salix5/action-cache-download-file@42a33307a0e00b163efaf26f29149a62d7bbd37d
       with:
-        url: https://github.com/premake/premake-core/releases/download/v5.0.0/premake-5.0.0-macosx${{ runner.arch == 'X64' && '-x64' || '' }}.tar.gz
+        url: https://github.com/premake/premake-core/releases/download/v5.0.0/premake-5.0.0-macosx.tar.gz
         filename: premake5.tar.gz
-        sha256: ${{ runner.arch == 'X64' && '6005c5da9a76d980bcd13e1c9e0b0b04b53e07a39717137b2ee826429a6bda48' || '8952855a0d824f63ca22721f3f32ee947a4762c01008f9eddefeba133bafda0d' }}
+        sha256: 8952855a0d824f63ca22721f3f32ee947a4762c01008f9eddefeba133bafda0d
 
     - name: Extract premake
       run: |
