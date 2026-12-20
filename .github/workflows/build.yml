@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       SQLITE_YEAR: 2026
-      SQLITE_VERSION: 3540100
+      SQLITE_VERSION: 3550000
 
     steps:
     - name: Parse pull request description for dependency overrides
@@ -84,7 +84,7 @@ jobs:
       uses: salix5/action-cache-download-file@42a33307a0e00b163efaf26f29149a62d7bbd37d
       with:
         url: https://www.sqlite.org/${{ env.SQLITE_YEAR }}/sqlite-amalgamation-${{ env.SQLITE_VERSION }}.zip
-        sha256: 0a9c8e34352dad46006aa82836d5383bff9dc6bc9ce5a60553c05aa30e6ad1f9
+        sha256: c3408626159420e3096ff78825648787eb92e3e1250ecbae1ea096cfeb1fd782
 
     - name: Extract sqlite
       run: |
