@@ -318,7 +318,7 @@ bool MenuHandler::OnEvent(const irr::SEvent& event) {
 				if (game_->botInfo[sel].is_random) {
 					if (game_->randomSelectableBots.empty())
 						break;
-					std::uniform_int_distribution<int> dist{ 0, game_->randomSelectableBots.size() - 1 };
+					std::uniform_int_distribution<int> dist{ 0, static_cast<int>(game_->randomSelectableBots.size() - 1) };
 					ptr = &game_->randomSelectableBots[dist(rnd)];
 				}
 				const auto& bot = *ptr;
