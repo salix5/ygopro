@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       SQLITE_YEAR: 2026
-      SQLITE_VERSION: 3540100
+      SQLITE_VERSION: 3550000
 
     steps:
     - name: Parse pull request description for dependency overrides
