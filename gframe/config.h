@@ -24,13 +24,6 @@ inline int myswprintf(wchar_t(&buf)[N], const wchar_t* fmt, TR... args) {
 	else
 		return std::swprintf(buf, N, fmt, args...);
 }
-template<size_t N, typename... TR>
-inline int mysnprintf(char(&buf)[N], const char* fmt, TR... args) {
-	if constexpr (sizeof...(args) == 0)
-		return std::snprintf(buf, N, "%s", fmt);
-	else
-		return std::snprintf(buf, N, fmt, args...);
-}
 
 constexpr uint16_t PRO_VERSION = 0x1362;
 

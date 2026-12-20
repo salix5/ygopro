@@ -156,11 +156,11 @@ void ImageManager::ResizeTexture() {
 			ImageUtility::Resize(coverImg, coverResized, mainGame->gameConf.use_image_scale_multi_thread);
 			coverImg->drop();
 			char name[256];
-			mysnprintf(name, "btn_facedown/%d", i);
+			std::snprintf(name, sizeof name, "btn_facedown/%d", i);
 			tButtonFacedown[i] = driver->addTexture(name, coverResized);
 			irr::video::IImage* coverRotated = ImageUtility::RotateImageCCW90(driver, coverResized);
 			coverResized->drop();
-			mysnprintf(name, "btn_facedown_defense/%d", i);
+			std::snprintf(name, sizeof name, "btn_facedown_defense/%d", i);
 			tButtonFacedownDefense[i] = driver->addTexture(name, coverRotated);
 			coverRotated->drop();
 		} else if(i == 0) {
@@ -227,7 +227,7 @@ irr::video::ITexture* ImageManager::GetTextureFromFile(const char* file, irr::s3
 		return nullptr;
 	}
 	char name[256];
-	mysnprintf(name, "%s/%d_%d", file, width, height);
+	std::snprintf(name, sizeof name, "%s/%d_%d", file, width, height);
 	return addTexture(name, img, width, height);
 }
 /**
@@ -244,7 +244,7 @@ irr::video::ITexture* ImageManager::GetTextureFromVirtual(const char* file, irr:
 		return nullptr;
 	}
 	char name[256];
-	mysnprintf(name, "%s/%d_%d", file, width, height);
+	std::snprintf(name, sizeof name, "%s/%d_%d", file, width, height);
 	return addTexture(name, img, width, height);
 }
 /**
@@ -290,7 +290,7 @@ irr::video::ITexture* ImageManager::GetTexture(int code, irr::s32 width, irr::s3
 		return nullptr;
 	}
 	char name[256];
-	mysnprintf(name, "pics/%d/%d_%d", code, width, height);
+	std::snprintf(name, sizeof name, "pics/%d/%d_%d", code, width, height);
 	return addTexture(name, img, width, height);
 }
 /**
@@ -337,7 +337,7 @@ irr::video::ITexture* ImageManager::GetBigPicture(int code, float zoom) {
 		return tUnknownFit;
 	}
 	char name[256];
-	mysnprintf(name, "pics/%d/big", code);
+	std::snprintf(name, sizeof name, "pics/%d/big", code);
 	auto origsize = img->getDimension();
 	tBigPicture = addTexture(name, img, origsize.Width * zoom, origsize.Height * zoom);
 	return tBigPicture;
@@ -405,7 +405,7 @@ irr::video::ITexture* ImageManager::GetTextureThumb(int code) {
 		if(lit != tThumbLoading.end()) {
 			if(lit->second != nullptr) {
 				char textureName[256];
-				mysnprintf(textureName, "pics/%d/thumbnail", code);
+				std::snprintf(textureName, sizeof textureName, "pics/%d/thumbnail", code);
 				irr::video::ITexture* texture = driver->addTexture(textureName, lit->second);
 				lit->second->drop();
 				tThumb[code] = texture;
@@ -500,13 +500,13 @@ irr::video::ITexture* ImageManager::GetTextureButton(int code, bool defense) {
 		resized->drop();
 		if(rotated) {
 			char name[256];
-			mysnprintf(name, "pics/%d/btn_defense", code);
+			std::snprintf(name, sizeof name, "pics/%d/btn_defense", code);
 			texture = driver->addTexture(name, rotated);
 			rotated->drop();
 		}
 	} else {
 		char name[256];
-		mysnprintf(name, "pics/%d/btn", code);
+		std::snprintf(name, sizeof name, "pics/%d/btn", code);
 		texture = driver->addTexture(name, resized);
 		resized->drop();
 	}
