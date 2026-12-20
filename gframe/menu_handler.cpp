@@ -1,3 +1,6 @@
+#include <filesystem>
+#include <random>
+#include <string_view>
 #include "config.h"
 #include "menu_handler.h"
 #include "data_manager.h"
@@ -11,6 +14,10 @@
 #include "game.h"
 
 namespace ygo {
+
+namespace{
+	std::mt19937 rnd{ std::random_device{}() };
+}
 
 MenuHandler::MenuHandler(Game* game) : game_(game) {
 }
@@ -305,9 +312,31 @@ bool MenuHandler::OnEvent(const irr::SEvent& event) {
 			}
 			case BUTTON_BOT_START: {
 				int sel = game_->lstBotList->getSelected();
-				if(sel == -1)
+				if (sel < 0 || sel >= game_->botInfo.size())
 					break;
-				game_->bot_mode = true;
+				const BotInfo* ptr = &game_->botInfo[sel];
+				if (game_->botInfo[sel].is_random) {
+					if (game_->randomSelectableBots.empty())
+						break;
+					std::uniform_int_distribution<int> dist{ 0, static_cast<int>(game_->randomSelectableBots.size() - 1) };
+					ptr = &game_->randomSelectableBots[dist(rnd)];
+				}
+				const auto& bot = *ptr;
+				std::vector<std::wstring> processArgs(bot.args);
+				if (bot.select_deckfile) {
+					wchar_t botdeck[256];
+					DeckManager::GetDeckFile(botdeck, game_->cbBotDeckCategory->getSelected(), game_->cbBotDeckCategory->getText(), game_->cbBotDeck->getText());
+					std::wstring_view deckName = botdeck;
+					if (deckName.empty() || deckName.find('"') != std::wstring_view::npos)
+						break;
+					std::filesystem::path fullPath{ Game::baseDirectory };
+					fullPath /= deckName;
+					fullPath.make_preferred();
+					if (!std::filesystem::is_regular_file(fullPath))
+						break;
+					processArgs.push_back(L"DeckFile=" + fullPath.wstring());
+				}
+				processArgs.push_back(game_->chkBotHand->isChecked() ? L"Hand=1" : L"Hand=0");
 				constexpr unsigned int localhost = 0x7f000001;
 				unsigned short bot_server_port = 0;
 				unsigned int bot_server_listen = localhost;
@@ -321,32 +350,22 @@ bool MenuHandler::OnEvent(const irr::SEvent& event) {
 					game_->env->addMessageBox(L"", dataManager.GetSysString(1402));
 					break;
 				}
-				std::vector<std::wstring> processArgs;
-				wchar_t arg1[512];
-				if(game_->botInfo[sel].select_deckfile) {
-					wchar_t botdeck[256];
-					DeckManager::GetDeckFile(botdeck, game_->cbBotDeckCategory->getSelected(), game_->cbBotDeckCategory->getText(), game_->cbBotDeck->getText());
-					myswprintf(arg1, L"%ls DeckFile='%ls'", game_->botInfo[sel].command, botdeck);
-				}
-				else
-					myswprintf(arg1, L"%ls", game_->botInfo[sel].command);
-				processArgs.push_back(arg1);
-				int flag = 0;
-				flag += (game_->chkBotHand->isChecked() ? 0x1 : 0);
-				processArgs.push_back(std::to_wstring(flag));
-				processArgs.push_back(std::to_wstring(bot_server_port));
-				game_->pending_bot_args = processArgs;
-				game_->bot_pending = true;
-				if(!DuelClient::StartClient(localhost, bot_server_port)) {
-					game_->bot_pending = false;
-					game_->pending_bot_args.clear();
+				processArgs.push_back(L"Port=" + std::to_wstring(bot_server_port));
+				// explicitly set ServerMode and Host
+				processArgs.push_back(L"ServerMode=false");
+				processArgs.push_back(L"Host=127.0.0.1");
+				game_->bot_mode = true;
+				game_->btnStartBot->setEnabled(false);
+				game_->btnBotCancel->setEnabled(false);
+				if (!DuelClient::StartClient(localhost, bot_server_port, true, std::move(processArgs))) {
+					game_->bot_mode = false;
+					game_->btnStartBot->setEnabled(true);
+					game_->btnBotCancel->setEnabled(true);
 					NetServer::StopServer();
 					soundManager.PlaySoundEffect(SOUND_INFO);
 					game_->env->addMessageBox(L"", dataManager.GetSysString(1402));
 					break;
 				}
-				game_->btnStartBot->setEnabled(false);
-				game_->btnBotCancel->setEnabled(false);
 				break;
 			}
 			case BUTTON_LOAD_SINGLEPLAY: {
@@ -524,7 +543,7 @@ bool MenuHandler::OnEvent(const irr::SEvent& event) {
 				int sel = game_->lstBotList->getSelected();
 				if(sel == -1)
 					break;
-				game_->SetStaticText(game_->stBotInfo, 200, game_->guiFont, game_->botInfo[sel].desc);
+				game_->SetStaticText(game_->stBotInfo, 200, game_->guiFont, game_->botInfo[sel].desc.c_str());
 				game_->cbBotDeckCategory->setVisible(game_->botInfo[sel].select_deckfile);
 				game_->cbBotDeck->setVisible(game_->botInfo[sel].select_deckfile);
 				break;

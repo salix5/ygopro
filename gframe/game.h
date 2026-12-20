@@ -147,13 +147,14 @@ struct DuelInfo {
 };
 
 struct BotInfo {
-	wchar_t name[256]{};
-	wchar_t command[256]{};
-	wchar_t desc[256]{};
+	std::wstring name;
+	std::wstring desc;
+	std::vector<std::wstring> args;
 	bool support_master_rule_3{ false };
 	bool support_new_master_rule{ false };
 	bool support_master_rule_2020{ false };
 	bool select_deckfile{ false };
+	bool is_random{ false };
 };
 
 struct FadingUnit {
@@ -285,7 +286,7 @@ public:
 	void FlashWindow();
 	void SetCursor(irr::gui::ECURSOR_ICON icon);
 
-	static bool SpawnAsync(const std::wstring& exePath, const std::vector<std::wstring>& args);
+	static bool StartBot(const std::vector<std::wstring>& args);
 
 	template<typename T>
 	static void DrawShadowText(irr::gui::CGUITTFont* font, const T& text, const irr::core::rect<irr::s32>& position, const irr::core::rect<irr::s32>& padding,
@@ -305,6 +306,7 @@ public:
 	std::vector<int> logParam;
 	std::wstring chatMsg[8];
 	std::vector<BotInfo> botInfo;
+	std::vector<BotInfo> randomSelectableBots;
 
 	int hideChatTimer{};
 	bool hideChat{};
@@ -341,13 +343,11 @@ public:
 	bool open_file{ false };
 	std::wstring open_file_name;
 	bool bot_mode{ false };
-	bool bot_pending{ false };
-#ifdef _WIN32
-	static constexpr const wchar_t* bot_executable_name{ L"Bot.exe" };
-#else
-	static constexpr const wchar_t* bot_executable_name{ L"./bot" };
-#endif
-	std::vector<std::wstring> pending_bot_args;
+	static inline std::wstring baseDirectory;
+	static constexpr std::wstring_view botDirectory{ L"WindBot" };
+	static constexpr std::wstring_view botExecutableName{ L"WindBot.exe" };
+	static constexpr std::string_view validKeys[] = { "Name", "Deck", "Dialog", "Random" };
+	static constexpr std::wstring_view randomBotKeyword{ L"Random=" };
 
 	irr::core::dimension2d<irr::u32> window_size;
 	float xScale{ 1.0f };

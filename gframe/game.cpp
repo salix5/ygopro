@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <thread>
 #include <chrono>
+#include <optional>
 #include <physfs.h>
 #ifdef _WIN32
 #include <windows.h>
@@ -45,7 +46,133 @@ extern char **environ;
 	#define CPU_PAUSE() ((void)0)
 #endif
 
+namespace fs = std::filesystem;
+
 namespace ygo {
+
+namespace {
+	std::optional<std::vector<std::string>> ParseBotCommand(std::string_view line) {
+		static_assert(std::size(Game::validKeys) > 3 && Game::validKeys[3] == "Random");
+		if (line.find('\\') != std::string_view::npos)
+			return std::nullopt;
+
+		constexpr std::string_view ws = " \t";
+		constexpr unsigned int KEY_RANDOM = 1u << 3;
+		unsigned int seen_keys = 0;
+		std::vector<std::string> args;
+		args.reserve(3);
+		size_t pos = 0;
+		while (pos < line.size()) {
+			pos = line.find_first_not_of(ws, pos);
+			if (pos == std::string_view::npos)
+				break;
+
+			std::string_view token;
+			if (line[pos] == '"') {
+				size_t end_quote = line.find('"', pos + 1);
+				if (end_quote == std::string_view::npos)
+					return std::nullopt;
+				if (end_quote + 1 < line.size() && ws.find(line[end_quote + 1]) == std::string_view::npos)
+					return std::nullopt;
+				token = line.substr(pos + 1, end_quote - (pos + 1));
+				pos = end_quote + 1;
+			}
+			else {
+				size_t end = line.find_first_of(ws, pos);
+				if (end == std::string_view::npos) {
+					token = line.substr(pos);
+					pos = line.size();
+				}
+				else {
+					token = line.substr(pos, end - pos);
+					pos = end;
+				}
+				if (token.find('"') != std::string_view::npos)
+					return std::nullopt;
+			}
+
+			size_t eq = token.find('=');
+			if (eq == std::string_view::npos || eq == 0 || eq + 1 >= token.size())
+				return std::nullopt;
+			if (token.find_first_not_of(ws, eq + 1) == std::string_view::npos)
+				return std::nullopt;
+			std::string_view key = token.substr(0, eq);
+			unsigned int bit = 0;
+			for (size_t i = 0; i < std::size(Game::validKeys); ++i) {
+				if (key == Game::validKeys[i]) {
+					bit = 1u << i;
+					break;
+				}
+			}
+			if (bit == 0)
+				return std::nullopt;
+
+			if ((seen_keys & bit) != 0)
+				return std::nullopt;
+			seen_keys |= bit;
+			args.emplace_back(token);
+		}
+
+		if (args.empty())
+			return std::nullopt;
+		if ((seen_keys & KEY_RANDOM) && (seen_keys != KEY_RANDOM))
+			return std::nullopt;
+
+		return args;
+	}
+
+	bool SpawnAsync(const std::wstring& exePath, const std::vector<std::wstring>& args, const wchar_t* workingDir) {
+#ifdef _WIN32
+		std::wstring cmdLine = L"\"" + exePath + L"\"";
+		for (const auto& arg : args) {
+			cmdLine += L" \"" + arg + L"\"";
+		}
+		STARTUPINFOW si{};
+		PROCESS_INFORMATION pi{};
+		si.cb = sizeof(si);
+		si.dwFlags = STARTF_USEPOSITION;
+		si.dwX = 50;
+		si.dwY = 50;
+
+		if (!CreateProcessW(
+			exePath.c_str(),
+			cmdLine.data(),
+			nullptr,
+			nullptr,
+			FALSE,
+			0,
+			nullptr,
+			workingDir,
+			&si,
+			&pi)) {
+			return false;
+		}
+
+		CloseHandle(pi.hThread);
+		CloseHandle(pi.hProcess);
+		return true;
+#else
+		std::string exePathUTF8 = BufferIO::EncodeUTF8String(exePath.data());
+
+		std::vector<std::string> utf8Args;
+		utf8Args.reserve(args.size() + 1);
+		utf8Args.emplace_back(exePathUTF8);
+		for (const auto& arg : args) {
+			utf8Args.push_back(BufferIO::EncodeUTF8String(arg.data()));
+		}
+
+		std::vector<char*> execArgs;
+		execArgs.reserve(utf8Args.size() + 1);
+		for (auto& arg : utf8Args) {
+			execArgs.push_back(arg.data());
+		}
+		execArgs.push_back(nullptr);
+
+		pid_t pid{}; // ignore pid return value, use SIG_IGN to prevent zombie process
+		return posix_spawn(&pid, exePathUTF8.c_str(), nullptr, nullptr, execArgs.data(), GetEnviron()) == 0;
+#endif
+	}
+}
 
 Game* mainGame;
 
@@ -100,8 +227,10 @@ bool Game::Initialize() {
 	device->getLogger()->setLogLevel(irr::ELOG_LEVEL::ELL_ERROR);
 #endif
 	deckManager.LoadLFList();
-	if(gameConf.default_lflist >= (int)deckManager._lfList.size() || gameConf.default_lflist < 0)
+	if (gameConf.default_lflist < 0 || gameConf.default_lflist >= deckManager._lfList.size())
 		gameConf.default_lflist = 0;
+	if (gameConf.default_rule < MASTER_RULE3 || gameConf.default_rule > CURRENT_RULE)
+		gameConf.default_rule = CURRENT_RULE;
 	driver = device->getVideoDriver();
 	driver->setTextureCreationFlag(irr::video::ETCF_CREATE_MIP_MAPS, false);
 	driver->setTextureCreationFlag(irr::video::ETCF_OPTIMIZED_FOR_QUALITY, true);
@@ -1554,39 +1683,61 @@ void Game::RefreshBot() {
 	if(!gameConf.enable_bot_mode)
 		return;
 	botInfo.clear();
-	FILE* fp = std::fopen("bot.conf", "r");
-	char linebuf[256]{};
-	char strbuf[256]{};
+	randomSelectableBots.clear();
+	FILE* fp = std::fopen("bot.conf", "rb");
+	auto strip_newline = [](char* buf) {
+		size_t len = std::strlen(buf);
+		if (len == 0 || buf[len - 1] != '\n') {
+			return false;
+		}
+		len--;
+		buf[len] = 0;
+		if (len > 0 && buf[len - 1] == '\r') {
+			len--;
+			buf[len] = 0;
+		}
+		return true;
+	};
 	if(fp) {
-		while(std::fgets(linebuf, 256, fp)) {
-			if(linebuf[0] == '#')
+		char linebuf[256]{};
+		while (std::fgets(linebuf, sizeof linebuf, fp)) {
+			if (linebuf[0] == '#')
 				continue;
-			if(linebuf[0] == '!') {
+			if (linebuf[0] == '!') {
+				if (!strip_newline(linebuf) || linebuf[1] == 0)
+					break;
+				char command[256]{};
+				char desc[256]{};
+				char tags[256]{};
+				if (!std::fgets(command, sizeof command, fp) || !strip_newline(command))
+					break;
+				if (!std::fgets(desc, sizeof desc, fp) || !strip_newline(desc))
+					break;
+				if (!std::fgets(tags, sizeof tags, fp) || !strip_newline(tags))
+					break;
+				auto parsed = ParseBotCommand(command);
+				if (!parsed) {
+					std::string log = "Warning: failed to parse bot command of ";
+					log += linebuf;
+					ErrorLog(log.c_str());
+					continue;
+				}
 				BotInfo newinfo;
-				if (std::sscanf(linebuf, "!%240[^\n]", strbuf) != 1)
-					continue;
-				BufferIO::DecodeUTF8(strbuf, newinfo.name);
-				if (!std::fgets(linebuf, 256, fp))
-					break;
-				if (std::sscanf(linebuf, "%240[^\n]", strbuf) != 1)
-					continue;
-				BufferIO::DecodeUTF8(strbuf, newinfo.command);
-				if (!std::fgets(linebuf, 256, fp))
-					break;
-				if (std::sscanf(linebuf, "%240[^\n]", strbuf) != 1)
-					continue;
-				BufferIO::DecodeUTF8(strbuf, newinfo.desc);
-				if (!std::fgets(linebuf, 256, fp))
-					break;
-				newinfo.support_master_rule_3 = !!std::strstr(linebuf, "SUPPORT_MASTER_RULE_3");
-				newinfo.support_new_master_rule = !!std::strstr(linebuf, "SUPPORT_NEW_MASTER_RULE");
-				newinfo.support_master_rule_2020 = !!std::strstr(linebuf, "SUPPORT_MASTER_RULE_2020");
-				newinfo.select_deckfile = !!std::strstr(linebuf, "SELECT_DECKFILE");
+				newinfo.name = BufferIO::DecodeUTF8String(&linebuf[1]);
+				newinfo.desc = BufferIO::DecodeUTF8String(desc);
+				for (const auto& arg : *parsed) {
+					newinfo.args.emplace_back(BufferIO::DecodeUTF8String(arg));
+				}
+				newinfo.support_master_rule_3 = !!std::strstr(tags, "SUPPORT_MASTER_RULE_3");
+				newinfo.support_new_master_rule = !!std::strstr(tags, "SUPPORT_NEW_MASTER_RULE");
+				newinfo.support_master_rule_2020 = !!std::strstr(tags, "SUPPORT_MASTER_RULE_2020");
+				newinfo.select_deckfile = !!std::strstr(tags, "SELECT_DECKFILE");
+				newinfo.is_random = newinfo.args.size() == 1 && newinfo.args[0].compare(0, randomBotKeyword.size(), randomBotKeyword) == 0;
 				int rule = cbBotRule->getSelected() + 3;
 				if((rule == 3 && newinfo.support_master_rule_3)
 					|| (rule == 4 && newinfo.support_new_master_rule)
 					|| (rule == 5 && newinfo.support_master_rule_2020))
-					botInfo.push_back(newinfo);
+					botInfo.push_back(std::move(newinfo));
 				continue;
 			}
 		}
@@ -1596,8 +1747,11 @@ void Game::RefreshBot() {
 	stBotInfo->setText(L"");
 	cbBotDeckCategory->setVisible(false);
 	cbBotDeck->setVisible(false);
-	for(unsigned int i = 0; i < botInfo.size(); ++i) {
-		lstBotList->addItem(botInfo[i].name);
+	for (const auto& bot : botInfo) {
+		if (!bot.is_random && !bot.select_deckfile) {
+			randomSelectableBots.push_back(bot);
+		}
+		lstBotList->addItem(bot.name.c_str());
 	}
 	if(botInfo.size() == 0) {
 		SetStaticText(stBotInfo, 200, guiFont, dataManager.GetSysString(1385));
@@ -1654,8 +1808,6 @@ void Game::LoadConfig(const char* file) {
 			gameConf.default_lflist = std::strtol(valbuf, nullptr, 10);
 		} else if(!std::strcmp(strbuf, "default_rule")) {
 			gameConf.default_rule = std::strtol(valbuf, nullptr, 10);
-			if(gameConf.default_rule <= 0)
-				gameConf.default_rule = DEFAULT_DUEL_RULE;
 		} else if(!std::strcmp(strbuf, "hide_setname")) {
 			gameConf.hide_setname = std::strtol(valbuf, nullptr, 10);
 		} else if(!std::strcmp(strbuf, "hide_hint_button")) {
@@ -1792,7 +1944,7 @@ void Game::SaveConfig() {
 	std::fprintf(fp, "mute_spectators = %d\n", (chkIgnore2->isChecked() ? 1 : 0));
 	std::fprintf(fp, "use_lflist = %d\n", gameConf.use_lflist);
 	std::fprintf(fp, "default_lflist = %d\n", gameConf.default_lflist);
-	std::fprintf(fp, "default_rule = %d\n", gameConf.default_rule == DEFAULT_DUEL_RULE ? 0 : gameConf.default_rule);
+	std::fprintf(fp, "default_rule = %d\n", gameConf.default_rule);
 	std::fprintf(fp, "hide_setname = %d\n", gameConf.hide_setname);
 	std::fprintf(fp, "hide_hint_button = %d\n", gameConf.hide_hint_button);
 	std::fprintf(fp, "#control_mode = 0: Key A/S/D/R Chain Buttons. control_mode = 1: MouseLeft/MouseRight/NULL/F9 Without Chain Buttons\n");
@@ -2905,45 +3057,11 @@ void Game::SetCursor(irr::gui::ECURSOR_ICON icon) {
 		cursor->setActiveIcon(icon);
 	}
 }
-bool Game::SpawnAsync(const std::wstring& exePath, const std::vector<std::wstring>& args) {
-#ifdef _WIN32
-	std::wstring cmdLine = L"\"" + exePath + L"\"";
-	for (const auto& arg : args) {
-		cmdLine += L" \"" + arg + L"\"";
-	}
-
-	STARTUPINFOW si;
-	PROCESS_INFORMATION pi;
-	ZeroMemory(&si, sizeof(si));
-	si.cb = sizeof(si);
-	ZeroMemory(&pi, sizeof(pi));
-
-	if (!CreateProcessW(exePath.c_str(), cmdLine.data(), nullptr, nullptr, FALSE, 0, nullptr, nullptr, &si, &pi)) {
-		return false;
-	}
-
-	CloseHandle(pi.hThread);
-	CloseHandle(pi.hProcess);
-	return true;
-#else
-	std::string exePathUTF8 = BufferIO::EncodeUTF8String(exePath.data());
-
-	std::vector<std::string> utf8Args;
-	utf8Args.emplace_back(exePathUTF8);
-	for (const auto& arg : args) {
-		utf8Args.push_back(BufferIO::EncodeUTF8String(arg.data()));
-	}
-
-	std::vector<char*> execArgs;
-	execArgs.reserve(utf8Args.size() + 1);
-	for (auto& arg : utf8Args) {
-		execArgs.push_back(const_cast<char*>(arg.c_str()));
-	}
-	execArgs.push_back(nullptr);
-
-	pid_t pid{}; // ignore pid return value, use SIG_IGN to prevent zombie process
-	return posix_spawn(&pid, exePathUTF8.c_str(), nullptr, nullptr, execArgs.data(), GetEnviron()) == 0;
-#endif
+bool Game::StartBot(const std::vector<std::wstring>& args) {
+	fs::path currentDir = fs::path(Game::baseDirectory);
+	fs::path botDir = currentDir / Game::botDirectory;
+	fs::path botExe = botDir / Game::botExecutableName;
+	return SpawnAsync(botExe.wstring(), args, botDir.wstring().c_str());
 }
 
 }
