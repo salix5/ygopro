@@ -130,6 +130,9 @@ namespace {
 		STARTUPINFOW si{};
 		PROCESS_INFORMATION pi{};
 		si.cb = sizeof(si);
+		si.dwFlags = STARTF_USEPOSITION;
+		si.dwX = 50;
+		si.dwY = 50;
 
 		if (!CreateProcessW(
 			exePath.c_str(),
