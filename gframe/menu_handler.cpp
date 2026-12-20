@@ -1,3 +1,4 @@
+#include <filesystem>
 #include <random>
 #include <string_view>
 #include "config.h"
@@ -328,7 +329,12 @@ bool MenuHandler::OnEvent(const irr::SEvent& event) {
 					std::wstring_view deckName = botdeck;
 					if (deckName.empty() || deckName.find('"') != std::wstring_view::npos)
 						break;
-					processArgs.push_back(L"DeckFile=" + std::wstring(botdeck));
+					std::filesystem::path fullPath{ Game::baseDirectory };
+					fullPath /= deckName;
+					fullPath.make_preferred();
+					if (!std::filesystem::is_regular_file(fullPath))
+						break;
+					processArgs.push_back(L"DeckFile=" + fullPath.wstring());
 				}
 				processArgs.push_back(game_->chkBotHand->isChecked() ? L"Hand=1" : L"Hand=0");
 				constexpr unsigned int localhost = 0x7f000001;
