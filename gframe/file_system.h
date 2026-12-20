@@ -25,7 +25,7 @@ namespace FileUtils {
 			cb(it->path(), it->is_directory(ec));
 		}
 	}
-	[[nodiscard]] std::optional<std::vector<uint8_t>> ReadLocalFile(const char* path, size_t maxSize);
+	[[nodiscard]] std::optional<std::vector<uint8_t>> ReadLocalFile(const std::filesystem::path& path, size_t maxSize);
 	[[nodiscard]] std::optional<std::vector<uint8_t>> ReadVirtualFile(const char* path, size_t maxSize);
 }
 
