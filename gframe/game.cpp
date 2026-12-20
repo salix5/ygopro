@@ -2013,7 +2013,7 @@ void Game::AddDebugMsg(const char* msg) {
 	}
 	if (gameConf.enable_log & 0x2) {
 		char msgbuf[1040];
-		mysnprintf(msgbuf, "[Script Error]: %s", msg);
+		std::snprintf(msgbuf,sizeof msgbuf, "[Script Error]: %s", msg);
 		ErrorLog(msgbuf);
 	}
 }
