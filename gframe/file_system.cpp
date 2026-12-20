@@ -57,11 +57,8 @@ namespace FileUtils {
 		return std::filesystem::remove(path, ec);
 	}
 
-	std::optional<std::vector<uint8_t>> ReadLocalFile(const char* path, size_t maxSize) {
+	std::optional<std::vector<uint8_t>> ReadLocalFile(const std::filesystem::path& path, size_t maxSize) {
 		std::error_code ec;
-		if (!std::filesystem::is_regular_file(path, ec)) {
-			return std::nullopt;
-		}
 		auto size = std::filesystem::file_size(path, ec);
 		if (ec || size > maxSize) {
 			return std::nullopt;
@@ -69,7 +66,7 @@ namespace FileUtils {
 		if (size == 0) {
 			return std::vector<uint8_t>{};
 		}
-		FILE* fp = std::fopen(path, "rb");
+		FILE* fp = std::fopen(path.u8string().c_str(), "rb");
 		if (!fp) {
 			return std::nullopt;
 		}
@@ -82,6 +79,8 @@ namespace FileUtils {
 	}
 
 	std::optional<std::vector<uint8_t>> ReadVirtualFile(const char* path, size_t maxSize) {
+		if (path[0] == 0)
+			return std::nullopt;
 		PHYSFS_Stat stat{};
 		if (!PHYSFS_stat(path, &stat)) {
 			return std::nullopt;

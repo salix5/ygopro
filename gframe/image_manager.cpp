@@ -262,7 +262,7 @@ irr::video::IImage* ImageManager::GetImage(int code, irr::s32 targetWidth, irr::
 		path.assign("expansions/pics/");
 		path += std::to_string(code);
 		path += ".jpg";
-		buffer = FileUtils::ReadLocalFile(path.c_str(), MAX_IMAGE_SIZE);
+		buffer = FileUtils::ReadLocalFile(path, MAX_IMAGE_SIZE);
 	}
 	if (!buffer || buffer->empty()) {
 		path.assign("pics/");
@@ -442,29 +442,28 @@ irr::video::ITexture* ImageManager::GetTextureField(int code) {
 		return nullptr;
 	auto tit = tFields.find(code);
 	if (tit == tFields.end()) {
-		std::string path;
-		path.reserve(256);
+		std::filesystem::path path;
 		irr::s32 width = 512 * mainGame->xScale;
 		irr::s32 height = 512 * mainGame->yScale;
 		irr::video::ITexture* img{};
 		if (hasExpansions) {
 			path.assign("expansions/pics/field/");
-			path += std::to_string(code);
+			path /= std::to_string(code);
 			path += ".png";
-			img = GetTextureFromFile(path.c_str(), width, height);
+			img = GetTextureFromFile(path.u8string().c_str(), width, height);
 			if(!img) {
-				path.replace(path.size() - 3, 3, "jpg");
-				img = GetTextureFromFile(path.c_str(), width, height);
+				path.replace_extension("jpg");
+				img = GetTextureFromFile(path.u8string().c_str(), width, height);
 			}
 		}
 		if (!img) {
 			path.assign("pics/field/");
 			path += std::to_string(code);
 			path += ".png";
-			img = GetTextureFromVirtual(path.c_str(), width, height);
+			img = GetTextureFromVirtual(path.u8string().c_str(), width, height);
 			if (!img) {
-				path.replace(path.size() - 3, 3, "jpg");
-				img = GetTextureFromVirtual(path.c_str(), width, height);
+				path.replace_extension("jpg");
+				img = GetTextureFromVirtual(path.u8string().c_str(), width, height);
 			}
 		}
 		tFields[code] = img;
