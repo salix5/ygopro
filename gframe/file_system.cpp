@@ -79,6 +79,8 @@ namespace FileUtils {
 	}
 
 	std::optional<std::vector<uint8_t>> ReadVirtualFile(const char* path, size_t maxSize) {
+		if (path[0] == 0)
+			return std::nullopt;
 		PHYSFS_Stat stat{};
 		if (!PHYSFS_stat(path, &stat)) {
 			return std::nullopt;
