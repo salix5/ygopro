@@ -224,7 +224,7 @@ bool Game::Initialize() {
 	device->getLogger()->setLogLevel(irr::ELOG_LEVEL::ELL_ERROR);
 #endif
 	deckManager.LoadLFList();
-	if(gameConf.default_lflist >= (int)deckManager._lfList.size() || gameConf.default_lflist < 0)
+	if (gameConf.default_lflist < 0 || gameConf.default_lflist >= deckManager._lfList.size())
 		gameConf.default_lflist = 0;
 	driver = device->getVideoDriver();
 	driver->setTextureCreationFlag(irr::video::ETCF_CREATE_MIP_MAPS, false);
