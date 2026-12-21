@@ -1,7 +1,8 @@
+#include "replay_mode.h"
 #include <random>
 #include <thread>
 #include <vector>
-#include "replay_mode.h"
+#include "deck.h"
 #include "duelclient.h"
 #include "game.h"
 #include "data_manager.h"
