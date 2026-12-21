@@ -1,9 +1,13 @@
+#include "duelclient.h"
 #include <algorithm>
 #include <set>
 #include <thread>
 #include <random>
+#include <event2/event.h>
+#include <event2/bufferevent.h>
+#include <event2/buffer.h>
 #include "config.h"
-#include "duelclient.h"
+#include "deck.h"
 #include "data_manager.h"
 #include "client_card.h"
 #include "materials.h"
@@ -13,13 +17,12 @@
 #include "deck_manager.h"
 #include "replay.h"
 #include "mysocket.h"
-#include <event2/event.h>
-#include <event2/bufferevent.h>
-#include <event2/buffer.h>
 
 namespace ygo {
 
 namespace {
+	bufferevent* client_bev{};
+	unsigned char duel_client_write[SIZE_NETWORK_BUFFER]{};
 	unsigned connect_state{ CONNECT_STATE_NONE };
 	unsigned char response_buf[SIZE_RETURN_VALUE]{};
 	size_t response_len{};
@@ -61,14 +64,8 @@ namespace {
 	}
 }
 
-bufferevent* DuelClient::client_bev = 0;
-unsigned char DuelClient::duel_client_write[SIZE_NETWORK_BUFFER]{};
 unsigned char DuelClient::selftype = 0;
 std::vector<HostPacket> DuelClient::hosts;
-
-int DuelClient::WriteBufferEvent(bufferevent* bufev, const void* data, size_t size) {
-	return bufferevent_write(bufev, data, size);
-}
 
 bool DuelClient::StartClient(unsigned int ip, unsigned short port, bool create_game, std::vector<std::wstring> bot_args) {
 	if(connect_state != CONNECT_STATE_NONE)
@@ -4122,6 +4119,21 @@ void DuelClient::SendUpdateDeck(const Deck& deck) {
 	for (const auto& card: deck.side)
 		BufferIO::VectorWrite<uint32_t>(deckbuf, card->code);
 	SendBufferToServer(CTOS_UPDATE_DECK, deckbuf.data(), deckbuf.size());
+}
+void DuelClient::SendPacketToServer(unsigned char proto) {
+	auto p = duel_client_write;
+	BufferIO::Write<uint16_t>(p, 1);
+	BufferIO::Write<uint8_t>(p, proto);
+	bufferevent_write(client_bev, duel_client_write, 3);
+}
+void DuelClient::SendBufferToServer(unsigned char proto, const void* buffer, size_t len) {
+	auto p = duel_client_write;
+	if (len > MAX_DATA_SIZE)
+		len = MAX_DATA_SIZE;
+	BufferIO::Write<uint16_t>(p, (uint16_t)(1 + len));
+	BufferIO::Write<uint8_t>(p, proto);
+	std::memcpy(p, buffer, len);
+	bufferevent_write(client_bev, duel_client_write, len + 3);
 }
 void DuelClient::BeginRefreshHost() {
 	if(is_refreshing)
