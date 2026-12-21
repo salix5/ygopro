@@ -1,5 +1,5 @@
-#include "config.h"
 #include "netserver.h"
+#include "config.h"
 #include "single_duel.h"
 #include "tag_duel.h"
 #include "deck_manager.h"
@@ -23,18 +23,17 @@ namespace{
 	DuelMode* duel_mode{};
 	bool broadcast_enabled{};
 	unsigned char net_server_read[SIZE_NETWORK_BUFFER]{};
+	unsigned char net_server_write[SIZE_NETWORK_BUFFER]{};
+	size_t last_sent{};
+	bufferevent* disconnecting_bev{};
 
 	void DuelTimer(EventSocket, short, void* arg) {
 		static_cast<DuelMode*>(arg)->TimerTick();
 	}
-}
 
-unsigned char NetServer::net_server_write[SIZE_NETWORK_BUFFER]{};
-size_t NetServer::last_sent{};
-bufferevent* NetServer::disconnecting_bev = nullptr;
-
-int NetServer::WriteBufferEvent(bufferevent* bufev, const void* data, size_t size) {
-	return bufferevent_write(bufev, data, size);
+	bool CanWriteToPlayer(DuelPlayer* dp) {
+		return dp && dp->bev && dp->bev != disconnecting_bev;
+	}
 }
 
 bool NetServer::StartServer(unsigned short port, unsigned int ip, unsigned short* out_actual_port, bool enable_broadcast) {
@@ -431,6 +430,39 @@ size_t NetServer::CreateChatPacket(unsigned char* src, int src_size, unsigned ch
 	std::memcpy(pdst, src_msg, src_size);
 	pdst += src_size;
 	return sizeof(dst_player_type) + src_size;
+}
+bool NetServer::ShouldHideFacedownCode(uint8_t position) {
+	return (position & POS_FACEDOWN) != 0 && (position & POS_REVEAL) == 0;
+}
+uint8_t NetServer::StripRevealFlag(unsigned char* qbuf, size_t offset) {
+	uint32_t info = 0;
+	std::memcpy(&info, qbuf + offset, sizeof info);
+	info &= ~(static_cast<uint32_t>(POS_REVEAL) << 24);
+	std::memcpy(qbuf + offset, &info, sizeof info);
+	return static_cast<uint8_t>(info >> 24);
+}
+void NetServer::SendPacketToPlayer(DuelPlayer* dp, unsigned char proto) {
+	auto p = net_server_write;
+	BufferIO::Write<uint16_t>(p, 1);
+	BufferIO::Write<uint8_t>(p, proto);
+	last_sent = 3;
+	if (CanWriteToPlayer(dp))
+		bufferevent_write(dp->bev, net_server_write, 3);
+}
+void NetServer::SendBufferToPlayer(DuelPlayer* dp, unsigned char proto, const void* buffer, size_t len) {
+	auto p = net_server_write;
+	if (len > MAX_DATA_SIZE)
+		len = MAX_DATA_SIZE;
+	BufferIO::Write<uint16_t>(p, (uint16_t)(1 + len));
+	BufferIO::Write<uint8_t>(p, proto);
+	std::memcpy(p, buffer, len);
+	last_sent = len + 3;
+	if (CanWriteToPlayer(dp))
+		bufferevent_write(dp->bev, net_server_write, len + 3);
+}
+void NetServer::ReSendToPlayer(DuelPlayer* dp) {
+	if (CanWriteToPlayer(dp))
+		bufferevent_write(dp->bev, net_server_write, last_sent);
 }
 
 }
