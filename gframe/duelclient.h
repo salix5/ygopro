@@ -7,8 +7,6 @@
 #include "deck.h"
 #include "network.h"
 
-namespace ygo {
-
 #define CONNECT_STATE_NONE			0x0
 #define CONNECT_STATE_CONNECTING	0x1
 #define CONNECT_STATE_CONNECTED		0x2
@@ -17,6 +15,10 @@ namespace ygo {
 #define CLIENT_CLOSE_REASON_NONE	0
 #define CLIENT_CLOSE_REASON_STOP	1
 #define CLIENT_CLOSE_REASON_EXIT	2
+
+namespace ygo {
+
+struct Deck;
 
 class DuelClient {
 private:
