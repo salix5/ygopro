@@ -21,8 +21,6 @@
 namespace ygo {
 
 namespace {
-	bufferevent* client_bev{};
-	unsigned char duel_client_write[SIZE_NETWORK_BUFFER]{};
 	unsigned connect_state{ CONNECT_STATE_NONE };
 	unsigned char response_buf[SIZE_RETURN_VALUE]{};
 	size_t response_len{};
@@ -41,6 +39,8 @@ namespace {
 	std::mt19937 rnd{ std::random_device{}() };
 	std::uniform_real_distribution<float> real_dist{};
 	unsigned char duel_client_read[SIZE_NETWORK_BUFFER]{};
+	unsigned char duel_client_write[SIZE_NETWORK_BUFFER]{};
+	bufferevent* client_bev{};
 	std::vector<std::wstring> pending_bot_args{};
 
 	bool is_refreshing{};
