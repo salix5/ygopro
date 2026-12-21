@@ -111,10 +111,9 @@ void SoundManager::RefreshBGMDir(std::wstring path, int scene) {
 	FileUtils::TraversalDir(search, [this, &path, scene](const std::filesystem::path& fpath, bool isdir) {
 		if (isdir)
 			return;
-		auto ext = fpath.extension().u8string();
-		if ((IsExtension(ext, ".mp3")
+		if ((IsExtension(fpath, ".mp3")
 #if defined(YGOPRO_MINIAUDIO_SUPPORT_VORBIS)
-			|| IsExtension(ext, ".ogg")
+			|| IsExtension(fpath, ".ogg")
 #endif
 			)) {
 			std::wstring filename = path + L"/" + fpath.filename().wstring();

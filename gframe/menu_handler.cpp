@@ -408,7 +408,7 @@ bool MenuHandler::OnEvent(const irr::SEvent& event) {
 				if (save_operation == BUTTON_RENAME_REPLAY) {
 					wchar_t newname[256]{};
 					BufferIO::CopyWideString(game_->ebRSName->getText(), newname);
-					if (!IsExtension(newname, L".yrp")) {
+					if (!IsExtension(newname, ".yrp")) {
 						if (myswprintf(newname, L"%ls.yrp", game_->ebRSName->getText()) <= 0) {
 							save_operation = 0;
 							EnableReplayWindow(true);

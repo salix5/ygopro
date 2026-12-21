@@ -43,7 +43,7 @@ static int mymain(const std::vector<std::wstring>& wargv) {
 		return EXIT_FAILURE;
 	auto baseDirectory = fs::path(exepath).parent_path();
 	ygo::Game::baseDirectory = baseDirectory.wstring();
-	if (wargc == 1 || wargc == 2 && (ygo::IsExtension(wargv[1], L".ydk") || ygo::IsExtension(wargv[1], L".yrp"))) { // open file from explorer
+	if (wargc == 1 || wargc == 2 && (ygo::IsExtension(wargv[1], ".ydk") || ygo::IsExtension(wargv[1], ".yrp"))) { // open file from explorer
 		std::error_code ec{};
 		fs::current_path(baseDirectory, ec);
 	}
@@ -141,14 +141,14 @@ static int mymain(const std::vector<std::wstring>& wargv) {
 				ClickButton(ygo::mainGame->btnLoadSinglePlay);
 			break;
 		} else if (i == 1) {
-			if (ygo::IsExtension(wargv[i], L".ydk")) {
-				ygo::mainGame->open_file_name = wargv[i];
+			if (ygo::IsExtension(wargv[1], ".ydk")) {
+				ygo::mainGame->open_file_name = wargv[1];
 				ygo::mainGame->exit_on_return = true;
 				ygo::mainGame->OpenDeckBuilder(true);
 				break;
-			} else if (ygo::IsExtension(wargv[i], L".yrp")) {
+			} else if (ygo::IsExtension(wargv[1], ".yrp")) {
 				ygo::mainGame->open_file = true;
-				ygo::mainGame->open_file_name = wargv[i];
+				ygo::mainGame->open_file_name = wargv[1];
 				ygo::mainGame->exit_on_return = true;
 				ClickButton(ygo::mainGame->btnReplayMode);
 				ClickButton(ygo::mainGame->btnLoadReplay);

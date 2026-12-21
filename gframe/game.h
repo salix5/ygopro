@@ -2,6 +2,7 @@
 #define GAME_H
 
 #include <ctime>
+#include <filesystem>
 #include <functional>
 #include <list>
 #include <mutex>
@@ -37,23 +38,7 @@ constexpr int CARD_IMG_HEIGHT = 254;
 constexpr int CARD_THUMB_WIDTH = 44;
 constexpr int CARD_THUMB_HEIGHT = 64;
 
-template<size_t N>
-bool IsExtension(std::wstring_view filename, const wchar_t(&extension)[N]) {
-	size_t flen = filename.length();
-	constexpr size_t elen = N - 1;
-	if (!elen || flen < elen)
-		return false;
-	return !mywcsncasecmp(filename.data() + (flen - elen), extension, elen);
-}
-
-template<size_t N>
-bool IsExtension(std::string_view filename, const char(&extension)[N]) {
-	size_t flen = filename.length();
-	constexpr size_t elen = N - 1;
-	if (!elen || flen < elen)
-		return false;
-	return !mystrncasecmp(filename.data() + (flen - elen), extension, elen);
-}
+bool IsExtension(const std::filesystem::path& filename, std::string_view extension);
 
 struct Config {
 	bool use_image_scale_multi_thread{ false };
