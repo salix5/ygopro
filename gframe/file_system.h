@@ -5,6 +5,7 @@
 #include <cstdio>
 #include <filesystem>
 #include <optional>
+#include <string_view>
 #include <type_traits>
 #include <vector>
 
@@ -45,6 +46,7 @@ FILE* mywfopen(const wchar_t* filename, const char* mode);
 void SanitizeFilename(wchar_t* wfile);
 bool IsFileExists(const std::filesystem::path& path);
 bool IsDirExists(const std::filesystem::path& path);
+bool IsExtension(const std::filesystem::path& filename, std::string_view extension);
 bool MakeDir(const std::filesystem::path& path);
 bool Rename(const std::filesystem::path& oldpath, const std::filesystem::path& newpath);
 bool DeleteDir(const std::filesystem::path& path);

@@ -299,8 +299,7 @@ bool Game::Initialize() {
 		FileUtils::TraversalDir("fonts", [&font_path](const std::filesystem::path& fpath, bool isdir) {
 			if (isdir || !font_path.empty())
 				return;
-			auto ext = fpath.extension().u8string();
-			if (IsExtension(ext, ".ttf") || IsExtension(ext, ".ttc") || IsExtension(ext, ".otf")) {
+			if (FileUtils::IsExtension(fpath, ".ttf") || FileUtils::IsExtension(fpath, ".ttc") || FileUtils::IsExtension(fpath, ".otf")) {
 				font_path = fpath;
 			}
 		});
@@ -1402,8 +1401,7 @@ void Game::LoadExpansions() {
 	FileUtils::TraversalDir("expansions", [&archives](const std::filesystem::path& fpath, bool isdir) {
 		if (isdir)
 			return;
-		auto ext = fpath.extension().u8string();
-		if (IsExtension(ext, ".cdb")) {
+		if (FileUtils::IsExtension(fpath, ".cdb")) {
 			if (!dataManager.LoadDatabase(fpath.u8string().c_str())) {
 				std::string errmsg = "Warning: Failed to load DB file on disk (";
 				errmsg.append(fpath.u8string());
@@ -1413,11 +1411,11 @@ void Game::LoadExpansions() {
 			}
 			return;
 		}
-		if (IsExtension(ext, ".conf")) {
+		if (FileUtils::IsExtension(fpath, ".conf")) {
 			dataManager.LoadStrings(fpath.u8string().c_str());
 			return;
 		}
-		if (IsExtension(ext, ".zip") || IsExtension(ext, ".ypk")) {
+		if (FileUtils::IsExtension(fpath, ".zip") || FileUtils::IsExtension(fpath, ".ypk")) {
 			archives.push_back(fpath.u8string());
 			return;
 		}
@@ -1448,10 +1446,10 @@ void Game::LoadExpansions() {
 		}
 		ctx->count++;
 
-		std::string filename(fname);
+		std::filesystem::path filename(fname);
 		std::string fullPath = (origdir[0] == '\0')
-			? filename
-			: std::string(origdir) + "/" + filename;
+			? fname
+			: std::string(origdir) + "/" + fname;
 		PHYSFS_Stat stat{};
 		if (!PHYSFS_stat(fullPath.c_str(), &stat)) {
 			ctx->aborted = true;
@@ -1481,7 +1479,7 @@ void Game::LoadExpansions() {
 			return PHYSFS_ENUM_OK;
 		}
 
-		if (IsExtension(filename, ".cdb")) {
+		if (FileUtils::IsExtension(filename, ".cdb")) {
 			auto content = FileUtils::ReadVirtualFile(fullPath.c_str(), DataManager::MAX_DATABASE_SIZE);
 			if (!content) {
 				ctx->aborted = true;
@@ -1498,7 +1496,7 @@ void Game::LoadExpansions() {
 			return PHYSFS_ENUM_OK;
 		}
 
-		if (IsExtension(filename, ".conf")) {
+		if (FileUtils::IsExtension(filename, ".conf")) {
 			auto content = FileUtils::ReadVirtualFile(fullPath.c_str(), DataManager::MAX_CONFIG_SIZE);
 			if (!content) {
 				ctx->aborted = true;
@@ -1510,7 +1508,7 @@ void Game::LoadExpansions() {
 			return PHYSFS_ENUM_OK;
 		}
 
-		if (ctx->depth == 1 && std::string_view(origdir) == scriptPath && IsExtension(filename, ".lua")) {
+		if (ctx->depth == 1 && std::string_view(origdir) == scriptPath && FileUtils::IsExtension(filename, ".lua")) {
 			int len;
 			if (!DataManager::VirtualScriptReader(fullPath.c_str(), &len)) {
 				ctx->aborted = true;
@@ -1614,7 +1612,7 @@ void Game::RefreshDeck(const wchar_t *deckpath, const std::function<void(const w
 		if (char** files = PHYSFS_enumerateFiles("pack")) {
 			for (char** p = files; *p != nullptr; ++p) {
 				std::filesystem::path fullPath("pack/" + std::string(*p));
-				if (!IsExtension(fullPath.extension().generic_u8string(), ".ydk"))
+				if (!FileUtils::IsExtension(fullPath.extension().generic_u8string(), ".ydk"))
 					continue;
 				PHYSFS_Stat stat{};
 				if (!PHYSFS_stat(reinterpret_cast<const char*>(fullPath.generic_u8string().c_str()), &stat) || stat.filetype != PHYSFS_FILETYPE_REGULAR)
@@ -1638,7 +1636,7 @@ void Game::RefreshDeck(const wchar_t *deckpath, const std::function<void(const w
 	FileUtils::TraversalDir(deckpath, [&deck_files](const std::filesystem::path& fpath, bool isdir) {
 		if (isdir)
 			return;
-		if (IsExtension(fpath.extension().u8string(), ".ydk")) {
+		if (FileUtils::IsExtension(fpath, ".ydk")) {
 			deck_files.push_back(fpath.stem().wstring());
 		}
 		});
@@ -1656,7 +1654,7 @@ void Game::RefreshReplay() {
 	FileUtils::TraversalDir(L"./replay", [&replay_files](const std::filesystem::path& fpath, bool isdir) {
 		if (isdir)
 			return;
-		if (IsExtension(fpath.extension().u8string(), ".yrp"))
+		if (FileUtils::IsExtension(fpath, ".yrp"))
 			replay_files.push_back(fpath.filename().wstring());
 	});
 	std::sort(replay_files.begin(), replay_files.end());
@@ -1671,7 +1669,7 @@ void Game::RefreshSingleplay() {
 	FileUtils::TraversalDir(L"single", [&singleplay_files](const std::filesystem::path& fpath, bool isdir) {
 		if (isdir)
 			return;
-		if (IsExtension(fpath.extension().u8string(), ".lua"))
+		if (FileUtils::IsExtension(fpath, ".lua"))
 			singleplay_files.push_back(fpath.filename().wstring());
 	});
 	std::sort(singleplay_files.begin(), singleplay_files.end());

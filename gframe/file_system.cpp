@@ -36,6 +36,13 @@ bool IsDirExists(const std::filesystem::path& path) {
 	return std::filesystem::is_directory(path, ec);
 }
 
+bool IsExtension(const std::filesystem::path& filename, std::string_view extension) {
+	if (extension.empty()) {
+		return false;
+	}
+	return FileUtils::EqualsIgnoreCase(filename.extension().u8string(), extension);
+}
+
 bool MakeDir(const std::filesystem::path& path) {
 	std::error_code ec;
 	return std::filesystem::create_directory(path, ec);
