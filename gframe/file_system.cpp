@@ -1,7 +1,7 @@
+#include "file_system.h"
 #include <cwchar>
 #include <string>
 #include <physfs.h>
-#include "file_system.h"
 
 namespace FileUtils {
 
