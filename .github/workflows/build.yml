@@ -64,7 +64,7 @@ jobs:
 
     - name: Download lua
       id: lua
-      uses: mercury233/action-cache-download-file@3fffc760bf7b992889fcadf1055bc475b1cd7db6
+      uses: mercury233/action-cache-download-file@42a33307a0e00b163efaf26f29149a62d7bbd37d
       with:
         url: https://www.lua.org/ftp/lua-5.4.8.tar.gz
         sha256: 4f18ddae154e793e46eeab727c59ef1c0c0c2b744e7b94219710d76f530629ae
@@ -79,7 +79,7 @@ jobs:
       with:
         repository: mackron/miniaudio
         path: miniaudio-source
-        ref: 9634bedb5b5a2ca38c1ee7108a9358a4e233f14d # tag: 0.11.25
+        ref: 877ea4a7c2601c7b0f2a44e83dfac42e6470fea6 # tag: 0.11.26
 
     - name: Use miniaudio split & decoders only
       run: |
@@ -107,90 +107,90 @@ jobs:
     steps:
     - name: Download libevent
       id: libevent
-      uses: mercury233/action-cache-download-file@3fffc760bf7b992889fcadf1055bc475b1cd7db6
+      uses: mercury233/action-cache-download-file@42a33307a0e00b163efaf26f29149a62d7bbd37d
       with:
-        url: https://github.com/libevent/libevent/releases/download/release-2.1.12-stable/libevent-2.1.12-stable.tar.gz
+        url: https://github.com/libevent/libevent/releases/download/release-2.1.13-stable/libevent-2.1.13-stable.tar.gz
         filename: libevent.tar.gz
-        sha256: 92e6de1be9ec176428fd2367677e61ceffc2ee1cb119035037a27d346b0403bb
+        sha256: f7e9383b8c0baa81b687e5b5eecc01beefaf1b19b64151d95ed61647fe7a315c
 
     - name: Extract libevent
       run: |
         tar xf ${{ steps.libevent.outputs.filepath }}
-        mv libevent-2.1.12-stable event
+        mv libevent-2.1.13-stable event
 
     - name: Download freetype
       id: freetype
-      uses: mercury233/action-cache-download-file@3fffc760bf7b992889fcadf1055bc475b1cd7db6
+      uses: mercury233/action-cache-download-file@42a33307a0e00b163efaf26f29149a62d7bbd37d
       with:
-        url: https://downloads.sourceforge.net/freetype/freetype-2.14.2.tar.gz
-        sha256: 752c2671f85c54a84b7f0dd2b5cd26b6b741117033886ffbc5ac89a68464b848
+        url: https://downloads.sourceforge.net/freetype/freetype-2.15.0.tar.gz
+        sha256: 9186627467a616d9a9e3e574748ac0c45fa77398e6364edef3041a8ba8d92f64
 
     - name: Extract freetype
       run: |
         tar xf ${{ steps.freetype.outputs.filepath }}
-        mv freetype-2.14.2 freetype
+        mv freetype-2.15.0 freetype
 
     - name: Download libjpeg-turbo
       id: libjpeg-turbo
-      uses: mercury233/action-cache-download-file@3fffc760bf7b992889fcadf1055bc475b1cd7db6
+      uses: mercury233/action-cache-download-file@42a33307a0e00b163efaf26f29149a62d7bbd37d
       with:
-        url: https://github.com/libjpeg-turbo/libjpeg-turbo/releases/download/3.1.4.1/libjpeg-turbo-3.1.4.1.tar.gz
-        sha256: ecae8008e2cc9ade2f2c1bb9d5e6d4fb73e7c433866a056bd82980741571a022
+        url: https://github.com/libjpeg-turbo/libjpeg-turbo/releases/download/3.2.1/libjpeg-turbo-3.2.1.tar.gz
+        sha256: c27ad72a68da151177929aa969ae773a2da5ac2af9ce946079314fdac8cece7f
 
     - name: Extract libjpeg-turbo
       run: |
         tar xf ${{ steps.libjpeg-turbo.outputs.filepath }}
-        mv libjpeg-turbo-3.1.4.1 jpeg
+        mv libjpeg-turbo-3.2.1 jpeg
         cp jpeg/src/jversion.h.in jpeg/src/jversion.h
 
     - name: Download libpng
       id: libpng
-      uses: mercury233/action-cache-download-file@3fffc760bf7b992889fcadf1055bc475b1cd7db6
+      uses: mercury233/action-cache-download-file@42a33307a0e00b163efaf26f29149a62d7bbd37d
       with:
-        url: https://downloads.sourceforge.net/libpng/libpng-1.6.58.tar.gz
-        sha256: 8c9b05b675ca7301a458df2c2e46f26e1d41ff36b8863f8c33530bc58c2e6225
+        url: https://downloads.sourceforge.net/libpng/libpng-1.6.59.tar.gz
+        sha256: 86a3e4b501f7f50e392c4e456ea158893e9a595b1c63eb88c7bb9f6cf8772dad
 
     - name: Extract libpng
       run: |
         tar xf ${{ steps.libpng.outputs.filepath }}
-        mv libpng-1.6.58 png
+        mv libpng-1.6.59 png
         cp png/scripts/pnglibconf.h.prebuilt png/pnglibconf.h
     
     - name: Download zlib
       id: zlib
-      uses: mercury233/action-cache-download-file@3fffc760bf7b992889fcadf1055bc475b1cd7db6
+      uses: mercury233/action-cache-download-file@42a33307a0e00b163efaf26f29149a62d7bbd37d
       with:
-        url: https://github.com/madler/zlib/releases/download/v1.3.2/zlib-1.3.2.tar.gz
-        sha256: bb329a0a2cd0274d05519d61c667c062e06990d72e125ee2dfa8de64f0119d16
+        url: https://github.com/madler/zlib/releases/download/v1.4/zlib-1.4.tar.gz
+        sha256: 02dd159783677a749c04adbdd02b55b8a2bcc7e054f51b76b549199a916ad584
 
     - name: Extract zlib
       run: |
         tar xf ${{ steps.zlib.outputs.filepath }}
-        mv zlib-1.3.2 zlib
+        mv zlib-1.4 zlib
 
     - name: Download sqlite
       id: sqlite
-      uses: mercury233/action-cache-download-file@3fffc760bf7b992889fcadf1055bc475b1cd7db6
+      uses: mercury233/action-cache-download-file@42a33307a0e00b163efaf26f29149a62d7bbd37d
       with:
-        url: https://www.sqlite.org/2026/sqlite-amalgamation-3510300.zip
-        sha256: acb1e6f5d832484bf6d32b681e858c38add8b2acdfd42ac5df24b8afb46552b4
+        url: https://www.sqlite.org/2026/sqlite-amalgamation-3540100.zip
+        sha256: 0a9c8e34352dad46006aa82836d5383bff9dc6bc9ce5a60553c05aa30e6ad1f9
 
     - name: Extract sqlite
       run: |
         7z x ${{ steps.sqlite.outputs.filepath }}
-        mv sqlite-amalgamation-3510300 sqlite3
+        mv sqlite-amalgamation-3540100 sqlite3
 
     - name: Download lzma (xz)
       id: lzma
-      uses: mercury233/action-cache-download-file@3fffc760bf7b992889fcadf1055bc475b1cd7db6
+      uses: mercury233/action-cache-download-file@42a33307a0e00b163efaf26f29149a62d7bbd37d
       with:
-        url: https://github.com/tukaani-project/xz/releases/download/v5.8.3/xz-5.8.3.tar.gz
-        sha256: 3d3a1b973af218114f4f889bbaa2f4c037deaae0c8e815eec381c3d546b974a0
+        url: https://github.com/tukaani-project/xz/releases/download/v5.8.4/xz-5.8.4.tar.gz
+        sha256: 0014c7886930454fe8bd4228665b51af55eeae560ea135c9c4cd33f55b2591d9
 
     - name: Extract lzma
       run: |
         tar xf ${{ steps.lzma.outputs.filepath }}
-        mv xz-5.8.3 lzma
+        mv xz-5.8.4 lzma
 
     - name: Create miniaudio external directory
       run: |
@@ -198,7 +198,7 @@ jobs:
 
     - name: Download ogg
       id: ogg
-      uses: mercury233/action-cache-download-file@3fffc760bf7b992889fcadf1055bc475b1cd7db6
+      uses: mercury233/action-cache-download-file@42a33307a0e00b163efaf26f29149a62d7bbd37d
       with:
         url: https://github.com/xiph/ogg/releases/download/v1.3.6/libogg-1.3.6.tar.gz
         sha256: 83e6704730683d004d20e21b8f7f55dcb3383cdf84c0daedf30bde175f774638
@@ -210,19 +210,19 @@ jobs:
 
     - name: Download opus
       id: opus
-      uses: mercury233/action-cache-download-file@3fffc760bf7b992889fcadf1055bc475b1cd7db6
+      uses: mercury233/action-cache-download-file@42a33307a0e00b163efaf26f29149a62d7bbd37d
       with:
-        url: https://github.com/xiph/opus/releases/download/v1.5.2/opus-1.5.2.tar.gz
-        sha256: 65c1d2f78b9f2fb20082c38cbe47c951ad5839345876e46941612ee87f9a7ce1
+        url: https://downloads.xiph.org/releases/opus/opus-1.6.1.tar.gz
+        sha256: 6ffcb593207be92584df15b32466ed64bbec99109f007c82205f0194572411a1
 
     - name: Extract opus
       run: |
         tar xf ${{ steps.opus.outputs.filepath }}
-        mv opus-1.5.2 miniaudio/external/opus
+        mv opus-1.6.1 miniaudio/external/opus
 
     - name: Download opusfile
       id: opusfile
-      uses: mercury233/action-cache-download-file@3fffc760bf7b992889fcadf1055bc475b1cd7db6
+      uses: mercury233/action-cache-download-file@42a33307a0e00b163efaf26f29149a62d7bbd37d
       with:
         url: https://github.com/xiph/opusfile/releases/download/v0.12/opusfile-0.12.tar.gz
         sha256: 118d8601c12dd6a44f52423e68ca9083cc9f2bfe72da7a8c1acb22a80ae3550b
@@ -234,7 +234,7 @@ jobs:
 
     - name: Download vorbis
       id: vorbis
-      uses: mercury233/action-cache-download-file@3fffc760bf7b992889fcadf1055bc475b1cd7db6
+      uses: mercury233/action-cache-download-file@42a33307a0e00b163efaf26f29149a62d7bbd37d
       with:
         url: https://github.com/xiph/vorbis/releases/download/v1.3.7/libvorbis-1.3.7.tar.gz
         sha256: 0e982409a9c3fc82ee06e08205b1355e5c6aa4c36bca58146ef399621b0ce5ab
@@ -274,6 +274,7 @@ jobs:
           - windows-x64-no-simd
           - windows-arm64
           - windows-2025
+          - windows-mingw
         include:
           - name: windows-x86-sse2
             os: windows-2022
@@ -303,6 +304,9 @@ jobs:
             os: windows-2025-vs2026
             vs: vs2026
             platform: x64
+          - name: windows-mingw
+            os: windows-2022
+            mingw: true
 
     runs-on: ${{ matrix.os }}
 
@@ -329,29 +333,31 @@ jobs:
         path: .
 
     - name: Download NASM
+      if: matrix.mingw != true
       id: nasm
-      uses: mercury233/action-cache-download-file@3fffc760bf7b992889fcadf1055bc475b1cd7db6
+      uses: mercury233/action-cache-download-file@42a33307a0e00b163efaf26f29149a62d7bbd37d
       with:
-        url: https://www.nasm.us/pub/nasm/releasebuilds/3.01/win64/nasm-3.01-win64.zip
+        url: https://www.nasm.us/pub/nasm/releasebuilds/3.02/win64/nasm-3.02-win64.zip
         filename: nasm.zip
-        sha256: e0ba5157007abc7b1a65118a96657a961ddf55f7e3f632ee035366dfce039ca4
+        sha256: 161d0bfaff53c2f9e9f3e69fd0672323ebabafd1268976a5cec11be92a19aee7
 
     - name: Install NASM
+      if: matrix.mingw != true
       shell: pwsh
       run: |
         New-Item -ItemType Directory -Path nasm | Out-Null
         Expand-Archive -Path ${{ steps.nasm.outputs.filepath }} -DestinationPath nasm
-        Move-Item .\nasm\nasm-3.01\nasm.exe .\nasm
+        Move-Item .\nasm\nasm-3.02\nasm.exe .\nasm
         $nasmPath = (Resolve-Path .\nasm).Path
         $nasmPath | Out-File -FilePath $env:GITHUB_PATH -Append
 
     - name: Download premake
       id: premake
-      uses: mercury233/action-cache-download-file@3fffc760bf7b992889fcadf1055bc475b1cd7db6
+      uses: mercury233/action-cache-download-file@42a33307a0e00b163efaf26f29149a62d7bbd37d
       with:
-        url: https://github.com/premake/premake-core/releases/download/v5.0.0-beta8/premake-5.0.0-beta8-windows.zip
+        url: https://github.com/premake/premake-core/releases/download/v5.0.0/premake-5.0.0-windows.zip
         filename: premake5.zip
-        sha256: e64ce2ed8778e0098f63674cca61fe33941b5f0c8d9a4afd651152bdea3758ab
+        sha256: 15e63506eed5dfd526b96c8e957a7feff2be6cfe70f46e353bfe4813b82e2fdc
 
     - name: Extract premake
       shell: bash
@@ -369,7 +375,7 @@ jobs:
     - name: Download DirectX SDK
       if: matrix.nodxsdk != true && steps.dxsdk.outputs.cache-hit != 'true'
       id: dxsdk-download
-      uses: mercury233/action-cache-download-file@3fffc760bf7b992889fcadf1055bc475b1cd7db6
+      uses: mercury233/action-cache-download-file@42a33307a0e00b163efaf26f29149a62d7bbd37d
       with:
         url: https://download.microsoft.com/download/a/e/7/ae743f1f-632b-4809-87a9-aa1bb3458e31/DXSDK_Jun10.exe
         sha256: 705271dc83bfee54d9b94e028426e288d5f070784b7446d164f48ecfbb2a02cb
@@ -400,23 +406,49 @@ jobs:
         cp -pr resource/* .
 
     - name: Use premake to generate Visual Studio solution
+      if: matrix.mingw != true
       shell: pwsh
       run: |
         .\premake5.exe ${{ matrix.vs }} ${{ matrix.simd && format('--use-simd={0}', matrix.simd) || '' }}
 
     - name: Add msbuild to PATH
+      if: matrix.mingw != true
       uses: microsoft/setup-msbuild@v3
 
     - name: Build solution
+      if: matrix.mingw != true
       shell: pwsh
       run: |
         MSBuild.exe build\YGOPro.${{ matrix.vs == 'vs2026' && 'slnx' || 'sln' }} /m /p:Configuration=Release /p:Platform=${{ matrix.platform }}
+
+    - name: Install MinGW
+      if: matrix.mingw == true
+      uses: msys2/setup-msys2@v2
+      with:
+        msystem: UCRT64
+        update: true
+        install: mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-make nasm
+
+    - name: Use premake to generate make files
+      if: matrix.mingw == true
+      shell: msys2 {0}
+      run: |
+        ./premake5.exe gmake
+
+    - name: Make
+      if: matrix.mingw == true
+      shell: msys2 {0}
+      run: |
+        cd build
+        mingw32-make -j 4
+        cd ..
 
     - name: Upload build artifacts
       uses: actions/upload-artifact@v6
       with:
         name: YGOPro-${{ matrix.name }}
         path: |
+          bin/release/YGOPro.exe
           bin/release/x86/YGOPro.exe
           bin/release/x64/YGOPro.exe
           bin/release/arm64/YGOPro.exe
@@ -485,11 +517,11 @@ jobs:
 
     - name: Download premake
       id: premake
-      uses: mercury233/action-cache-download-file@3fffc760bf7b992889fcadf1055bc475b1cd7db6
+      uses: mercury233/action-cache-download-file@42a33307a0e00b163efaf26f29149a62d7bbd37d
       with:
-        url: https://github.com/premake/premake-core/releases/download/v5.0.0-beta8/premake-5.0.0-beta8-linux.tar.gz
+        url: https://github.com/premake/premake-core/releases/download/v5.0.0/premake-5.0.0-linux-glibc-2.35.tar.gz
         filename: premake5.tar.gz
-        sha256: 63edd3e7461eebdd45b500a3c7e8ad4e7a67d68f230010f9a97cbb71b4ec59c8
+        sha256: 8e50e143402de3ce0f0fefe4bb3f4f6a7db46c7d66203dc9f134c0348ebfe6c5
 
     - name: Extract & test premake
       id: extract-premake
@@ -512,7 +544,7 @@ jobs:
       with:
         repository: premake/premake-core
         path: premake-source
-        ref: 2ca338a25ed5f6e62d36c9cd70e5f313953c630d # tag: v5.0.0-beta8
+        ref: 4f6dab3129f86832c9ed745c69438fcaa5fee460 # tag: v5.0.0
 
     - name: Build premake (fallback)
       if: steps.extract-premake.outputs.premake != 'ok'
@@ -544,16 +576,16 @@ jobs:
     - name: Download lzma (xz)
       if: matrix.apt-outdated == true
       id: lzma
-      uses: mercury233/action-cache-download-file@3fffc760bf7b992889fcadf1055bc475b1cd7db6
+      uses: mercury233/action-cache-download-file@42a33307a0e00b163efaf26f29149a62d7bbd37d
       with:
-        url: https://github.com/tukaani-project/xz/releases/download/v5.8.3/xz-5.8.3.tar.gz
-        sha256: 3d3a1b973af218114f4f889bbaa2f4c037deaae0c8e815eec381c3d546b974a0
+        url: https://github.com/tukaani-project/xz/releases/download/v5.8.4/xz-5.8.4.tar.gz
+        sha256: 0014c7886930454fe8bd4228665b51af55eeae560ea135c9c4cd33f55b2591d9
 
     - name: Extract lzma
       if: matrix.apt-outdated == true
       run: |
         tar xf ${{ steps.lzma.outputs.filepath }}
-        mv xz-5.8.3 lzma
+        mv xz-5.8.4 lzma
 
     - name: Copy premake files
       run: |
@@ -568,20 +600,12 @@ jobs:
     - name: Use premake to generate make files (static link)
       if: matrix.static-link == true
       run: |
-        ./premake5 gmake \
-          --build-event \
-          --build-jpeg \
-          --build-png \
-          --build-zlib \
-          --build-freetype \
-          --build-sqlite \
-          --build-lzma \
-          --build-opus-vorbis
+        ./premake5 gmake --build-all
 
     - name: Make
       run: |
         cd build
-        make -j 4 config=release
+        make -j 4
         cd ..
 
     - name: Upload build artifacts
@@ -597,13 +621,10 @@ jobs:
       fail-fast: false
       matrix:
         name:
-          - macos-15-intel
           - macos-26-arm
           - macos-26-intel-cross-compile-static-link
           - macos-26-arm-static-link
         include:
-          - name: macos-15-intel
-            os: macos-15-intel
           - name: macos-26-arm
             os: macos-26
           - name: macos-26-intel-cross-compile-static-link
@@ -647,43 +668,16 @@ jobs:
 
     - name: Download premake
       id: premake
-      uses: mercury233/action-cache-download-file@3fffc760bf7b992889fcadf1055bc475b1cd7db6
+      uses: mercury233/action-cache-download-file@42a33307a0e00b163efaf26f29149a62d7bbd37d
       with:
-        url: https://github.com/premake/premake-core/releases/download/v5.0.0-beta8/premake-5.0.0-beta8-macosx.tar.gz
+        url: https://github.com/premake/premake-core/releases/download/v5.0.0/premake-5.0.0-macosx.tar.gz
         filename: premake5.tar.gz
-        sha256: fa73a46f093fa6f17494a3d063421aa6cae3ea825a61c62dd59fc2f07a256d03
+        sha256: 8952855a0d824f63ca22721f3f32ee947a4762c01008f9eddefeba133bafda0d
 
-    - name: Extract & test premake
-      id: extract-premake
+    - name: Extract premake
       run: |
         tar xf ${{ steps.premake.outputs.filepath }}
         chmod +x ./premake5
-        mkdir premake-test
-        cp ./premake5 ./premake-test
-        cd ./premake-test
-        if ./premake5 --version; then
-          echo "premake=ok" >> $GITHUB_OUTPUT
-        else
-          echo "premake=fail" >> $GITHUB_OUTPUT
-        fi
-        cd ..
-
-    - name: Fetch premake source (fallback)
-      if: steps.extract-premake.outputs.premake != 'ok'
-      uses: actions/checkout@v6
-      with:
-        repository: premake/premake-core
-        path: premake-source
-        ref: 9ca696c86d5df6a1f6e674a931eef18e2b1c3b31 # fix: x86_64 architecture detection for macOS in Bootstrap.sh (#2640)
-
-    - name: Build premake (fallback)
-      if: steps.extract-premake.outputs.premake != 'ok'
-      run: |
-        cd premake-source
-        chmod +x ./Bootstrap.sh
-        ./Bootstrap.sh
-        cp bin/release/premake5 ../premake5
-        cd ..
 
     - name: Configure libevent
       if: matrix.static-link == true
@@ -711,20 +705,13 @@ jobs:
     - name: Use premake to generate make files (static link)
       if: matrix.static-link == true
       run: |
-        ./premake5 gmake ${{ matrix.cross-build-intel == true && '--mac-intel' || '' }} ${{ matrix.cross-build-arm == true && '--mac-arm' || '' }} \
-          --build-event \
-          --build-jpeg \
-          --build-png \
-          --build-zlib \
-          --build-freetype \
-          --build-sqlite \
-          --build-lzma \
-          --build-opus-vorbis
+        ./premake5 gmake ${{ matrix.cross-build-intel == true && '--mac-intel' || '' }} \
+          --build-all
 
     - name: Make
       run: |
         cd build
-        make -j 3 config=release
+        make -j 3
         cd ..
 
     - name: Upload build artifacts

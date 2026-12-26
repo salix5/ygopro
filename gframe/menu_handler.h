@@ -1,12 +1,12 @@
 #ifndef MENU_HANDLER_H
 #define MENU_HANDLER_H
 
-#include <irrlicht.h>
+#include <IEventReceiver.h>
 #include "replay.h"
 
 namespace ygo {
 
-class MenuHandler: public irr::IEventReceiver {
+class MenuHandler final : public irr::IEventReceiver {
 public:
 	bool OnEvent(const irr::SEvent& event) override;
 	irr::s32 prev_operation{ 0 };

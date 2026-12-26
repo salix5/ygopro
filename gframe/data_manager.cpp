@@ -1,6 +1,8 @@
 #include "data_manager.h"
 #include "game.h"
 #include "client_card.h"
+#include "file_system.h"
+#include <sqlite3.h>
 
 namespace ygo {
 
@@ -77,6 +79,7 @@ bool DataManager::ReadDB(sqlite3* pDB) {
 		}
 		else {
 			// rule_code
+			cd.rule_code = 0;
 			if (cd.code == 5405695) {
 				cd.rule_code = cd.alias;
 				cd.alias = 0;

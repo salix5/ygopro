@@ -7,12 +7,15 @@
 #include "data_manager.h"
 #include "client_card.h"
 #include "materials.h"
-#include "image_manager.h"
 #include "sound_manager.h"
 #include "single_mode.h"
 #include "game.h"
 #include "deck_manager.h"
 #include "replay.h"
+#include "mysocket.h"
+#include <event2/event.h>
+#include <event2/bufferevent.h>
+#include <event2/buffer.h>
 
 namespace ygo {
 
@@ -62,6 +65,10 @@ unsigned char DuelClient::duel_client_write[SIZE_NETWORK_BUFFER]{};
 unsigned char DuelClient::selftype = 0;
 std::vector<HostPacket> DuelClient::hosts;
 
+int DuelClient::WriteBufferEvent(bufferevent* bufev, const void* data, size_t size) {
+	return bufferevent_write(bufev, data, size);
+}
+
 bool DuelClient::StartClient(unsigned int ip, unsigned short port, bool create_game) {
 	if(connect_state != CONNECT_STATE_NONE)
 		return false;
@@ -93,7 +100,7 @@ bool DuelClient::StartClient(unsigned int ip, unsigned short port, bool create_g
 	std::thread(ClientThread).detach();
 	return true;
 }
-void DuelClient::ConnectTimeout(evutil_socket_t fd, short events, void* arg) {
+void DuelClient::ConnectTimeout(EventSocket fd, short events, void* arg) {
 	if(connect_state & CONNECT_STATE_JOINED)
 		return;
 	if(close_reason == CLIENT_CLOSE_REASON_NONE) {
@@ -1217,15 +1224,16 @@ bool DuelClient::ClientAnalyze(unsigned char* msg, size_t len) {
 			break;
 		}
 		case HINT_ZONE: {
+			uint32_t zones = static_cast<uint32_t>(data);
 			if(mainGame->LocalPlayer(player) == 1)
-				data = (data >> 16) | (data << 16);
-			for(unsigned filter = 0x1; filter != 0; filter <<= 1) {
+				zones = (zones >> 16) | (zones << 16);
+			// Shared Extra Monster Zones use opposite sequences (5 <-> 6) on the two sides.
+			// Prefer the local player's side when both sides represent the same zone.
+			zones &= ~(((zones & 0x20) << 17) | ((zones & 0x40) << 15));
+			for(uint32_t filter = 0x1; filter != 0; filter <<= 1) {
 				std::wstring str;
-				if(unsigned s = filter & data) {
-					if(s & 0x60) {
-						str += dataManager.GetSysString(1081);
-						data &= ~0x600000;
-					} else if(s & 0xffff)
+				if(uint32_t s = filter & zones) {
+					if(s & 0xffff)
 						str += dataManager.GetSysString(102);
 					else if(s & 0xffff0000) {
 						str += dataManager.GetSysString(103);
@@ -1233,6 +1241,8 @@ bool DuelClient::ClientAnalyze(unsigned char* msg, size_t len) {
 					}
 					if(s & 0x1f)
 						str += dataManager.GetSysString(1002);
+					else if(s & 0x60)
+						str += dataManager.GetSysString(1081);
 					else if(s & 0xff00) {
 						s >>= 8;
 						if(s & 0x1f)
@@ -1243,7 +1253,7 @@ bool DuelClient::ClientAnalyze(unsigned char* msg, size_t len) {
 							str += dataManager.GetSysString(1009);
 					}
 					int seq = 1;
-					for(int i = 0x1; i < 0x100; i <<= 1) {
+					for(uint32_t i = 0x1; i < 0x100; i <<= 1) {
 						if(s & i)
 							break;
 						++seq;
@@ -1253,7 +1263,7 @@ bool DuelClient::ClientAnalyze(unsigned char* msg, size_t len) {
 					mainGame->AddLog(textBuffer);
 				}
 			}
-			mainGame->dField.selectable_field = data;
+			mainGame->dField.selectable_field = zones;
 			mainGame->WaitFrameSignal(40);
 			mainGame->dField.selectable_field = 0;
 			break;
@@ -2645,7 +2655,7 @@ bool DuelClient::ClientAnalyze(unsigned char* msg, size_t len) {
 		}
 		int appear = mainGame->gameConf.quick_animation ? 12 : 20;
 		if (pl == 0) {
-			ClientCard* pcard = new ClientCard;
+			ClientCard* pcard = mainGame->dField.CreateCard();
 			pcard->position = cp;
 			pcard->SetCode(code);
 			if(!mainGame->dInfo.isReplay || !mainGame->dInfo.isReplaySkiping) {
@@ -2663,8 +2673,8 @@ bool DuelClient::ClientAnalyze(unsigned char* msg, size_t len) {
 			if (code != 0 && pcard->code != code)
 				pcard->SetCode(code);
 			pcard->ClearTarget();
-			for(auto eqit = pcard->equipped.begin(); eqit != pcard->equipped.end(); ++eqit)
-				(*eqit)->equipTarget = 0;
+			for (auto& equip_card : pcard->equipped)
+				equip_card->equipTarget = nullptr;
 			if(!mainGame->dInfo.isReplay || !mainGame->dInfo.isReplaySkiping) {
 				mainGame->dField.FadeCard(pcard, 5, appear);
 				mainGame->WaitFrameSignal(appear);
@@ -2675,7 +2685,7 @@ bool DuelClient::ClientAnalyze(unsigned char* msg, size_t len) {
 					mainGame->dField.hovered_card = 0;
 			} else
 				mainGame->dField.RemoveCard(pc, pl, ps);
-			delete pcard;
+			mainGame->dField.DestroyCard(pcard);
 		} else {
 			if (!(pl & LOCATION_OVERLAY) && !(cl & LOCATION_OVERLAY)) {
 				ClientCard* pcard = mainGame->dField.GetCard(pc, pl, ps);
@@ -3855,13 +3865,13 @@ bool DuelClient::ClientAnalyze(unsigned char* msg, size_t len) {
 			mainGame->gMutex.lock();
 		if(mainGame->dField.deck[player].size() > mcount) {
 			while(mainGame->dField.deck[player].size() > mcount) {
-				ClientCard* ccard = *mainGame->dField.deck[player].rbegin();
+				ClientCard* ccard = mainGame->dField.deck[player].back();
 				mainGame->dField.deck[player].pop_back();
-				delete ccard;
+				mainGame->dField.DestroyCard(ccard);
 			}
 		} else {
 			while(mainGame->dField.deck[player].size() < mcount) {
-				ClientCard* ccard = new ClientCard;
+				ClientCard* ccard = mainGame->dField.CreateCard();
 				ccard->controler = player;
 				ccard->location = LOCATION_DECK;
 				ccard->sequence = (unsigned char)mainGame->dField.deck[player].size();
@@ -3870,13 +3880,13 @@ bool DuelClient::ClientAnalyze(unsigned char* msg, size_t len) {
 		}
 		if(mainGame->dField.hand[player].size() > hcount) {
 			while(mainGame->dField.hand[player].size() > hcount) {
-				ClientCard* ccard = *mainGame->dField.hand[player].rbegin();
+				ClientCard* ccard = mainGame->dField.hand[player].back();
 				mainGame->dField.hand[player].pop_back();
-				delete ccard;
+				mainGame->dField.DestroyCard(ccard);
 			}
 		} else {
 			while(mainGame->dField.hand[player].size() < hcount) {
-				ClientCard* ccard = new ClientCard;
+				ClientCard* ccard = mainGame->dField.CreateCard();
 				ccard->controler = player;
 				ccard->location = LOCATION_HAND;
 				ccard->sequence = (unsigned char)mainGame->dField.hand[player].size();
@@ -3885,13 +3895,13 @@ bool DuelClient::ClientAnalyze(unsigned char* msg, size_t len) {
 		}
 		if(mainGame->dField.extra[player].size() > ecount) {
 			while(mainGame->dField.extra[player].size() > ecount) {
-				ClientCard* ccard = *mainGame->dField.extra[player].rbegin();
+				ClientCard* ccard = mainGame->dField.extra[player].back();
 				mainGame->dField.extra[player].pop_back();
-				delete ccard;
+				mainGame->dField.DestroyCard(ccard);
 			}
 		} else {
 			while(mainGame->dField.extra[player].size() < ecount) {
-				ClientCard* ccard = new ClientCard;
+				ClientCard* ccard = mainGame->dField.CreateCard();
 				ccard->controler = player;
 				ccard->location = LOCATION_EXTRA;
 				ccard->sequence = (unsigned char)mainGame->dField.extra[player].size();
@@ -3946,13 +3956,13 @@ bool DuelClient::ClientAnalyze(unsigned char* msg, size_t len) {
 			for(int seq = 0; seq < 7; ++seq) {
 				val = BufferIO::Read<uint8_t>(pbuf);
 				if(val) {
-					ClientCard* ccard = new ClientCard;
+					ClientCard* ccard = mainGame->dField.CreateCard();
 					mainGame->dField.AddCard(ccard, p, LOCATION_MZONE, seq);
 					ccard->position = BufferIO::Read<uint8_t>(pbuf);
 					val = BufferIO::Read<uint8_t>(pbuf);
 					if(val) {
 						for(int xyz = 0; xyz < val; ++xyz) {
-							ClientCard* xcard = new ClientCard;
+							ClientCard* xcard = mainGame->dField.CreateCard();
 							ccard->overlayed.push_back(xcard);
 							mainGame->dField.overlay_cards.insert(xcard);
 							xcard->overlayTarget = ccard;
@@ -3967,34 +3977,34 @@ bool DuelClient::ClientAnalyze(unsigned char* msg, size_t len) {
 			for(int seq = 0; seq < 8; ++seq) {
 				val = BufferIO::Read<uint8_t>(pbuf);
 				if(val) {
-					ClientCard* ccard = new ClientCard;
+					ClientCard* ccard = mainGame->dField.CreateCard();
 					mainGame->dField.AddCard(ccard, p, LOCATION_SZONE, seq);
 					ccard->position = BufferIO::Read<uint8_t>(pbuf);
 				}
 			}
 			val = BufferIO::Read<uint8_t>(pbuf);
 			for(int seq = 0; seq < val; ++seq) {
-				ClientCard* ccard = new ClientCard;
+				ClientCard* ccard = mainGame->dField.CreateCard();
 				mainGame->dField.AddCard(ccard, p, LOCATION_DECK, seq);
 			}
 			val = BufferIO::Read<uint8_t>(pbuf);
 			for(int seq = 0; seq < val; ++seq) {
-				ClientCard* ccard = new ClientCard;
+				ClientCard* ccard = mainGame->dField.CreateCard();
 				mainGame->dField.AddCard(ccard, p, LOCATION_HAND, seq);
 			}
 			val = BufferIO::Read<uint8_t>(pbuf);
 			for(int seq = 0; seq < val; ++seq) {
-				ClientCard* ccard = new ClientCard;
+				ClientCard* ccard = mainGame->dField.CreateCard();
 				mainGame->dField.AddCard(ccard, p, LOCATION_GRAVE, seq);
 			}
 			val = BufferIO::Read<uint8_t>(pbuf);
 			for(int seq = 0; seq < val; ++seq) {
-				ClientCard* ccard = new ClientCard;
+				ClientCard* ccard = mainGame->dField.CreateCard();
 				mainGame->dField.AddCard(ccard, p, LOCATION_REMOVED, seq);
 			}
 			val = BufferIO::Read<uint8_t>(pbuf);
 			for(int seq = 0; seq < val; ++seq) {
-				ClientCard* ccard = new ClientCard;
+				ClientCard* ccard = mainGame->dField.CreateCard();
 				mainGame->dField.AddCard(ccard, p, LOCATION_EXTRA, seq);
 			}
 			val = BufferIO::Read<uint8_t>(pbuf);
@@ -4121,7 +4131,7 @@ void DuelClient::BeginRefreshHost() {
 	hosts.clear();
 	std::vector<unsigned int> local_addresses;
 	char hname[256]{};
-	if(gethostname(hname, sizeof(hname) - 1) != SOCKET_ERROR) {
+	if(gethostname(hname, sizeof(hname) - 1) != SOCKET_RESULT_ERROR) {
 		evutil_addrinfo hints{};
 		hints.ai_family = AF_INET;
 		hints.ai_socktype = SOCK_DGRAM;
@@ -4147,8 +4157,8 @@ void DuelClient::BeginRefreshHost() {
 		EndRefreshHost();
 		return;
 	}
-	SOCKET reply = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
-	if(reply == INVALID_SOCKET) {
+	Socket reply = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+	if(reply == INVALID_SOCKET_HANDLE) {
 		event_base_free(broadev);
 		EndRefreshHost();
 		return;
@@ -4158,8 +4168,8 @@ void DuelClient::BeginRefreshHost() {
 	reply_addr.sin_family = AF_INET;
 	reply_addr.sin_port = htons(7921);
 	reply_addr.sin_addr.s_addr = 0;
-	if(bind(reply, (sockaddr*)&reply_addr, sizeof(reply_addr)) == SOCKET_ERROR) {
-		closesocket(reply);
+	if(bind(reply, (sockaddr*)&reply_addr, sizeof(reply_addr)) == SOCKET_RESULT_ERROR) {
+		CloseSocket(reply);
 		event_base_free(broadev);
 		EndRefreshHost();
 		return;
@@ -4171,17 +4181,17 @@ void DuelClient::BeginRefreshHost() {
 			event_free(resp_event);
 			resp_event = nullptr;
 		}
-		closesocket(reply);
+		CloseSocket(reply);
 		event_base_free(broadev);
 		EndRefreshHost();
 		return;
 	}
 	std::thread(RefreshThread, broadev).detach();
 	//send request
-	SOCKADDR_IN local;
+	sockaddr_in local;
 	local.sin_family = AF_INET;
 	local.sin_port = htons(7922);
-	SOCKADDR_IN sockTo;
+	sockaddr_in sockTo;
 	sockTo.sin_addr.s_addr = htonl(INADDR_BROADCAST);
 	sockTo.sin_family = AF_INET;
 	sockTo.sin_port = htons(7920);
@@ -4189,22 +4199,22 @@ void DuelClient::BeginRefreshHost() {
 	hReq.identifier = NETWORK_CLIENT_ID;
 	for(auto local_addr : local_addresses) {
 		local.sin_addr.s_addr = local_addr;
-		SOCKET sSend = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
-		if(sSend == INVALID_SOCKET)
+		Socket sSend = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+		if(sSend == INVALID_SOCKET_HANDLE)
 			continue;
-		int opt = TRUE;
+		int opt = 1;
 		setsockopt(sSend, SOL_SOCKET, SO_BROADCAST, (const char*)&opt, sizeof opt);
-		if(bind(sSend, (sockaddr*)&local, sizeof(sockaddr)) == SOCKET_ERROR) {
-			closesocket(sSend);
+		if(bind(sSend, (sockaddr*)&local, sizeof(sockaddr)) == SOCKET_RESULT_ERROR) {
+			CloseSocket(sSend);
 			continue;
 		}
 		sendto(sSend, (const char*)&hReq, sizeof(HostRequest), 0, (sockaddr*)&sockTo, sizeof(sockaddr));
-		closesocket(sSend);
+		CloseSocket(sSend);
 	}
 }
 int DuelClient::RefreshThread(event_base* broadev) {
 	event_base_dispatch(broadev);
-	evutil_socket_t fd;
+	EventSocket fd;
 	event_get_assignment(resp_event, 0, &fd, 0, 0, 0);
 	evutil_closesocket(fd);
 	event_free(resp_event);
@@ -4213,7 +4223,7 @@ int DuelClient::RefreshThread(event_base* broadev) {
 	EndRefreshHost();
 	return 0;
 }
-void DuelClient::BroadcastReply(evutil_socket_t fd, short events, void * arg) {
+void DuelClient::BroadcastReply(EventSocket fd, short events, void * arg) {
 	if(events & EV_TIMEOUT) {
 		event_base_loopbreak((event_base*)arg);
 	} else if(events & EV_READ) {

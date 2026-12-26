@@ -4,7 +4,7 @@
 #include "deck_con.h"
 #include "data_manager.h"
 #include "deck_manager.h"
-#include "myfilesystem.h"
+#include "file_system.h"
 #include "image_manager.h"
 #include "sound_manager.h"
 #include "game.h"
@@ -58,7 +58,7 @@ static inline void load_current_deck(irr::gui::IGUIComboBox* cbCategory, irr::gu
 
 DeckBuilder::DeckBuilder() {
 	std::random_device rd;
-	std::array<uint32_t, 8> seed{};
+	std::array<uint32_t, SEED_COUNT> seed{};
 	for (auto& x : seed)
 		x = rd();
 	std::seed_seq seq(seed.begin(), seed.end());
@@ -538,7 +538,6 @@ bool DeckBuilder::OnEvent(const irr::SEvent& event) {
 				}
 				case BUTTON_RENAME_DECK: {
 					int catesel = mainGame->lstCategories->getSelected();
-					int decksel = mainGame->lstDecks->getSelected();
 					const wchar_t* catename = mainGame->lstCategories->getListItem(catesel);
 					wchar_t oldfilepath[256];
 					get_deck_file(oldfilepath);
@@ -1239,6 +1238,8 @@ bool DeckBuilder::OnEvent(const irr::SEvent& event) {
 			break;
 		}
 		case irr::EMIE_MOUSE_WHEEL: {
+			if(event.MouseInput.Wheel == 0)
+				break;
 			irr::gui::IGUIElement* root = mainGame->env->getRootGUIElement();
 			if(root->getElementFromPoint(mouse_pos) == mainGame->imgBigCard) {
 				bigcard_zoom += 0.1f * event.MouseInput.Wheel;

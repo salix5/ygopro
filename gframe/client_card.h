@@ -5,8 +5,13 @@
 #include <vector>
 #include <set>
 #include <map>
+#include <irrTypes.h>
+#include <matrix4.h>
+#include <vector3d.h>
 
 namespace ygo {
+
+class ClientField;
 
 class ClientCard {
 public:
@@ -73,13 +78,16 @@ public:
 	wchar_t lscstring[16]{};
 	wchar_t rscstring[16]{};
 
-	ClientCard() = default;
+	ClientCard(ClientField* field);
 	~ClientCard();
 	void SetCode(unsigned int x);
 	void UpdateInfo(unsigned char* buf);
 	void ClearTarget();
 	void ClearData();
 	static bool client_card_sort(ClientCard* c1, ClientCard* c2);
+
+private:
+	ClientField* field_{};
 };
 
 }
