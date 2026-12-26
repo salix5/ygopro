@@ -1,6 +1,7 @@
 #include <random>
 #include <thread>
 #include "single_mode.h"
+#include "file_system.h"
 #include "duelclient.h"
 #include "game.h"
 #include "data_manager.h"
@@ -817,7 +818,7 @@ bool SingleMode::SinglePlayAnalyze(unsigned char* msg, unsigned int len) {
 	return is_continuing;
 }
 bool SingleMode::IsSingleScript(std::string_view script_name) {
-	return script_name.find_first_of("/\\") == std::string_view::npos && IsExtension(script_name, ".lua");
+	return script_name.find_first_of("/\\") == std::string_view::npos && FileUtils::IsExtension(script_name, ".lua");
 }
 void SingleMode::SinglePlayRefresh(int flag) {
 	std::vector<unsigned char> queryBuffer;

@@ -1,7 +1,7 @@
+#include "file_system.h"
 #include <cwchar>
 #include <string>
 #include <physfs.h>
-#include "file_system.h"
 
 namespace FileUtils {
 
@@ -34,6 +34,13 @@ bool IsFileExists(const std::filesystem::path& path) {
 bool IsDirExists(const std::filesystem::path& path) {
 	std::error_code ec;
 	return std::filesystem::is_directory(path, ec);
+}
+
+bool IsExtension(const std::filesystem::path& filename, std::string_view extension) {
+	if (extension.empty()) {
+		return false;
+	}
+	return FileUtils::EqualsIgnoreCase(filename.extension().u8string(), extension);
 }
 
 bool MakeDir(const std::filesystem::path& path) {
