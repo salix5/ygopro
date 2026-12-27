@@ -60,12 +60,12 @@ static inline bool havePopupWindow() {
 	return false;
 }
 
-static inline void get_deck_file(wchar_t* ret, const wchar_t* deck_name) {
-	DeckManager::GetDeckFile(ret, mainGame->cbDBCategory->getSelected(), mainGame->cbDBCategory->getText(), deck_name);
+static inline std::wstring get_deck_file(const wchar_t* deck_name) {
+	return DeckManager::GetDeckFile(mainGame->cbDBCategory->getSelected(), mainGame->cbDBCategory->getText(), deck_name);
 }
 
-static inline void get_list_file(wchar_t* ret, const wchar_t* deck_name) {
-	DeckManager::GetDeckFile(ret, mainGame->lstCategories->getSelected(), mainGame->lstCategories->getListItem(mainGame->lstCategories->getSelected()), deck_name);
+static inline std::wstring get_list_file(const wchar_t* deck_name) {
+	return DeckManager::GetDeckFile(mainGame->lstCategories->getSelected(), mainGame->lstCategories->getListItem(mainGame->lstCategories->getSelected()), deck_name);
 }
 
 static inline void load_current_deck(irr::gui::IGUIComboBox* cbCategory, irr::gui::IGUIComboBox* cbDeck) {
@@ -514,9 +514,10 @@ void DeckBuilder::ButtonHandler(const irr::SEvent& event) {
 		int sel = game_->cbDBDecks->getSelected();
 		if (sel == -1)
 			break;
-		wchar_t filepath[256]{};
-		get_deck_file(filepath, game_->cbDBDecks->getText());
-		if (!DeckManager::SaveDeck(deckManager.current_deck, filepath))
+		std::wstring filepath = get_deck_file(game_->cbDBDecks->getText());
+		if (filepath.empty())
+			break;
+		if (!DeckManager::SaveDeck(deckManager.current_deck, filepath.c_str()))
 			break;
 		game_->stACMessage->setText(dataManager.GetSysString(1335));
 		game_->PopupElement(game_->wACMessage, 40);
@@ -524,41 +525,21 @@ void DeckBuilder::ButtonHandler(const irr::SEvent& event) {
 		break;
 	}
 	case BUTTON_SAVE_DECK_AS: {
-		int catesel = game_->cbDBCategory->getSelected();
-		const wchar_t* dname = game_->ebDeckname->getText();
-		if (!dname[0])
+		std::filesystem::path filepath = get_deck_file(game_->ebDeckname->getText());
+		if (filepath.empty())
 			break;
-		wchar_t filepath[256]{};
-		get_deck_file(filepath, dname);
-		if (!filepath[0])
+		if (FileUtils::IsFileExists(filepath)) {
+			game_->stACMessage->setText(dataManager.GetSysString(1475));
+			game_->PopupElement(game_->wACMessage, 40);
 			break;
-		bool is_exist = FileUtils::IsFileExists(filepath);
-		if (!DeckManager::SaveDeck(deckManager.current_deck, filepath))
-			break;
-		int sel = -1;
-		if (is_exist) {
-			for (int i = 0; i < (int)game_->cbDBDecks->getItemCount(); ++i) {
-				if (mywcsncasecmp(dname, game_->cbDBDecks->getItem(i), 256) == 0) {
-					sel = i;
-					break;
-				}
-			}
 		}
-		if (sel >= 0)
-			game_->cbDBDecks->setSelected(sel);
-		else
-			game_->cbDBDecks->setSelected(game_->cbDBDecks->addItem(dname));
+		if (!DeckManager::SaveDeck(deckManager.current_deck, filepath.wstring().c_str()))
+			break;
+		auto stem = filepath.stem().wstring();
+		game_->cbDBDecks->setSelected(game_->cbDBDecks->addItem(stem.c_str()));
 		game_->stACMessage->setText(dataManager.GetSysString(1335));
 		game_->PopupElement(game_->wACMessage, 40);
 		is_modified = false;
-		if (catesel == -1) {
-			catesel = DECK_CATEGORY_NONE;
-			game_->cbDBCategory->setSelected(catesel);
-			game_->btnManageDeck->setEnabled(true);
-			game_->cbDBCategory->setEnabled(true);
-			game_->cbDBDecks->setEnabled(true);
-		}
-		RefreshReadonly(catesel);
 		break;
 	}
 	case BUTTON_DELETE_DECK: {
@@ -829,13 +810,12 @@ void DeckBuilder::ButtonHandler(const irr::SEvent& event) {
 			int category_index = game_->lstCategories->getSelected();
 			if (category_index < DECK_CATEGORY_NONE)
 				break;
-			const wchar_t* deckname = game_->ebDMName->getText();
-			wchar_t filepath[256]{};
-			get_list_file(filepath, deckname);
-			if (!filepath[0])
+			std::filesystem::path filepath = get_list_file(game_->ebDMName->getText());
+			if (filepath.empty())
 				break;
+			auto stem = filepath.stem().wstring();
 			if (FileUtils::IsFileExists(filepath)) {
-				ChangeCategory(deckname);
+				ChangeCategory(stem.c_str());
 				game_->stACMessage->setText(dataManager.GetSysString(1475));
 				game_->PopupElement(game_->wACMessage, 40);
 				break;
@@ -846,9 +826,9 @@ void DeckBuilder::ButtonHandler(const irr::SEvent& event) {
 					DeckManager::LoadDeckFromStream(new_deck, txt);
 				}
 			}
-			if (!DeckManager::SaveDeck(new_deck, filepath))
+			if (!DeckManager::SaveDeck(new_deck, filepath.wstring().c_str()))
 				break;
-			ChangeCategory(deckname);
+			ChangeCategory(stem.c_str());
 			break;
 		}
 		case BUTTON_RENAME_DECK: {
@@ -858,25 +838,22 @@ void DeckBuilder::ButtonHandler(const irr::SEvent& event) {
 			int decksel = game_->lstDecks->getSelected();
 			if (decksel == -1)
 				break;
-			const wchar_t* catename = game_->lstCategories->getListItem(catesel);
-			wchar_t oldfilepath[256]{};
-			get_list_file(oldfilepath, game_->lstDecks->getListItem(decksel));
-			if (!oldfilepath[0])
+			std::filesystem::path oldfilepath = get_list_file(game_->lstDecks->getListItem(decksel));
+			if (oldfilepath.empty())
 				break;
-			const wchar_t* newdeckname = game_->ebDMName->getText();
-			wchar_t newfilepath[256]{};
-			get_list_file(newfilepath, newdeckname);
-			if (!newfilepath[0])
+			std::filesystem::path newfilepath = get_list_file(game_->ebDMName->getText());
+			if (newfilepath.empty())
 				break;
+			auto stem = newfilepath.stem().wstring();
 			if (FileUtils::IsFileExists(newfilepath)) {
-				ChangeCategory(newdeckname);
+				ChangeCategory(stem.c_str());
 				game_->stACMessage->setText(dataManager.GetSysString(1475));
 				game_->PopupElement(game_->wACMessage, 40);
 				break;
 			}
 			if (!FileUtils::Rename(oldfilepath, newfilepath))
 				break;
-			ChangeCategory(newdeckname);
+			ChangeCategory(stem.c_str());
 			break;
 		}
 		case BUTTON_DELETE_DECK_DM: {
@@ -886,9 +863,10 @@ void DeckBuilder::ButtonHandler(const irr::SEvent& event) {
 			int decksel = game_->lstDecks->getSelected();
 			if (decksel == -1)
 				break;
-			wchar_t filepath[256];
-			get_list_file(filepath, game_->lstDecks->getListItem(decksel));
-			if (!DeckManager::DeleteDeck(filepath)) {
+			std::filesystem::path filepath = get_list_file(game_->lstDecks->getListItem(decksel));
+			if (filepath.empty())
+				break;
+			if (!FileUtils::RemoveFile(filepath)) {
 				game_->stACMessage->setText(dataManager.GetSysString(1476));
 				game_->PopupElement(game_->wACMessage, 40);
 				break;
@@ -906,21 +884,18 @@ void DeckBuilder::ButtonHandler(const irr::SEvent& event) {
 			int selected = game_->cbDMCategory->getSelected();
 			if (selected == -1)
 				break;
-			int new_category_index = game_->cbDMCategory->getItemData(selected);
-			const wchar_t* newcatename = game_->cbDMCategory->getText();
-			const wchar_t* deckname = game_->lstDecks->getListItem(decksel);
-			wchar_t oldfilepath[256];
-			get_list_file(oldfilepath, deckname);
-			if (!oldfilepath[0])
+			std::wstring stem = game_->lstDecks->getListItem(decksel);
+			std::filesystem::path oldfilepath = get_list_file(stem.c_str());
+			if (oldfilepath.empty())
 				break;
-			wchar_t newfilepath[256];
-			DeckManager::GetDeckFile(newfilepath, new_category_index, newcatename, deckname);
-			if (!newfilepath[0])
+			int new_category_index = game_->cbDMCategory->getItemData(selected);
+			std::filesystem::path newfilepath = DeckManager::GetDeckFile(new_category_index, game_->cbDMCategory->getText(), stem.c_str());
+			if (newfilepath.empty())
 				break;
 			if (FileUtils::IsFileExists(newfilepath)) {
 				game_->lstCategories->setSelected(new_category_index);
 				game_->cbDBCategory->setSelected(new_category_index);
-				ChangeCategory(deckname);
+				ChangeCategory(stem.c_str());
 				game_->stACMessage->setText(dataManager.GetSysString(1475));
 				game_->PopupElement(game_->wACMessage, 40);
 				break;
@@ -929,7 +904,7 @@ void DeckBuilder::ButtonHandler(const irr::SEvent& event) {
 				break;
 			game_->lstCategories->setSelected(new_category_index);
 			game_->cbDBCategory->setSelected(new_category_index);
-			ChangeCategory(deckname);
+			ChangeCategory(stem.c_str());
 			break;
 		}
 		case BUTTON_COPY_DECK: {
@@ -943,29 +918,23 @@ void DeckBuilder::ButtonHandler(const irr::SEvent& event) {
 			if (selected == -1)
 				break;
 			int new_category_index = game_->cbDMCategory->getItemData(selected);
-			const wchar_t* newcatename = game_->cbDMCategory->getText();
-			const wchar_t* deckname = game_->lstDecks->getListItem(decksel);
-			wchar_t oldfilepath[256];
-			get_list_file(oldfilepath, deckname);
-			if (!oldfilepath[0])
+			std::filesystem::path newfilepath = DeckManager::GetDeckFile(new_category_index, game_->cbDMCategory->getText(), game_->lstDecks->getListItem(decksel));
+			if (newfilepath.empty())
 				break;
-			wchar_t newfilepath[256];
-			DeckManager::GetDeckFile(newfilepath, new_category_index, newcatename, deckname);
-			if (!newfilepath[0])
-				break;
+			auto stem = newfilepath.stem().wstring();
 			if (FileUtils::IsFileExists(newfilepath)) {
 				game_->lstCategories->setSelected(new_category_index);
 				game_->cbDBCategory->setSelected(new_category_index);
-				ChangeCategory(deckname);
+				ChangeCategory(stem.c_str());
 				game_->stACMessage->setText(dataManager.GetSysString(1475));
 				game_->PopupElement(game_->wACMessage, 40);
 				break;
 			}
-			if (!DeckManager::SaveDeck(deckManager.current_deck, newfilepath))
+			if (!DeckManager::SaveDeck(deckManager.current_deck, newfilepath.wstring().c_str()))
 				break;
 			game_->lstCategories->setSelected(new_category_index);
 			game_->cbDBCategory->setSelected(new_category_index);
-			ChangeCategory(deckname);
+			ChangeCategory(stem.c_str());
 			break;
 		}
 		default:
@@ -1034,9 +1003,8 @@ void DeckBuilder::ButtonHandler(const irr::SEvent& event) {
 			EnableEditWindow(true);
 		}
 		else if (prev_operation == BUTTON_DELETE_DECK) {
-			wchar_t filepath[256];
-			get_deck_file(filepath, game_->cbDBDecks->getText());
-			if (DeckManager::DeleteDeck(filepath)) {
+			std::wstring filepath = get_deck_file(game_->cbDBDecks->getText());
+			if (FileUtils::RemoveFile(filepath)) {
 				ChangeCategory();
 				game_->stACMessage->setText(dataManager.GetSysString(1338));
 				game_->PopupElement(game_->wACMessage, 40);

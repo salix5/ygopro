@@ -324,9 +324,7 @@ bool MenuHandler::OnEvent(const irr::SEvent& event) {
 				const auto& bot = *ptr;
 				std::vector<std::wstring> processArgs(bot.args);
 				if (bot.select_deckfile) {
-					wchar_t botdeck[256];
-					DeckManager::GetDeckFile(botdeck, game_->cbBotDeckCategory->getSelected(), game_->cbBotDeckCategory->getText(), game_->cbBotDeck->getText());
-					std::wstring_view deckName = botdeck;
+					std::wstring deckName = DeckManager::GetDeckFile(game_->cbBotDeckCategory->getSelected(), game_->cbBotDeckCategory->getText(), game_->cbBotDeck->getText());
 					if (deckName.empty() || deckName.find('"') != std::wstring_view::npos)
 						break;
 					std::filesystem::path fullPath{ Game::baseDirectory };
