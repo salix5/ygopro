@@ -56,8 +56,8 @@ public:
 	static uint32_t LoadDeck(Deck& deck, uint32_t dbuf[], uint32_t mainc, uint32_t sidec, bool is_packlist = false);
 	static uint32_t LoadDeckFromStream(Deck& deck, std::string_view content, bool is_packlist = false);
 	static bool LoadSide(Deck& deck, uint32_t dbuf[], uint32_t mainc, uint32_t sidec);
-	static void GetCategoryPath(wchar_t* ret, int index, const wchar_t* text);
-	static void GetDeckFile(wchar_t* ret, int category_index, const wchar_t* category_name, const wchar_t* deckname);
+	static std::wstring GetCategoryPath(int index, const wchar_t* text);
+	static std::wstring GetDeckFile(int category_index, const wchar_t* category_name, const wchar_t* deckname);
 	static bool SaveDeck(const Deck& deck, const wchar_t* file);
 	static bool DeleteDeck(const wchar_t* file);
 	static bool GenerateTestScript(const Deck& deck, const wchar_t* base_name);

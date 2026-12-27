@@ -334,44 +334,36 @@ bool DeckManager::LoadSide(Deck& deck, uint32_t dbuf[], uint32_t mainc, uint32_t
 	deck = ndeck;
 	return true;
 }
-void DeckManager::GetCategoryPath(wchar_t* ret, int index, const wchar_t* text) {
+std::wstring DeckManager::GetCategoryPath(int index, const wchar_t* text) {
 	constexpr wchar_t packDir[] = L"pack";
 	constexpr wchar_t deckDir[] = L"deck";
+	if (index < 0)
+		return std::wstring(deckDir);
 	switch (index) {
 	case DECK_CATEGORY_PACK:
-		std::wmemcpy(ret, packDir, std::size(packDir));
-		break;
+		return std::wstring(packDir);
 	case DECK_CATEGORY_BOT:
-		std::wmemcpy(ret, mainGame->gameConf.bot_deck_path, std::size(mainGame->gameConf.bot_deck_path));
-		break;
-	case -1:
+		return std::wstring(mainGame->gameConf.bot_deck_path);
 	case DECK_CATEGORY_NONE:
 	case DECK_CATEGORY_SEPARATOR:
-		std::wmemcpy(ret, deckDir, std::size(deckDir));
-		break;
-	default:
-		std::swprintf(ret, 256, L"deck/%ls", text);
-		break;
+		return std::wstring(deckDir);
 	}
+	return L"deck/" + std::wstring(text);
 }
-void DeckManager::GetDeckFile(wchar_t* ret, int category_index, const wchar_t* category_name, const wchar_t* deckname) {
+std::wstring DeckManager::GetDeckFile(int category_index, const wchar_t* category_name, const wchar_t* deckname) {
 	if (!deckname) {
-		ret[0] = 0;
-		return;
+		return std::wstring{};
 	}
 	std::wstring_view stem(deckname);
 	if (stem.empty() ||stem.find(L'/') != std::wstring_view::npos || stem.find(L'\\') != std::wstring_view::npos) {
-		ret[0] = 0;
-		return;
+		return std::wstring{};
 	}
-	wchar_t filepath[256]{};
-	wchar_t catepath[256]{};
-	GetCategoryPath(catepath, category_index, category_name);
-	if (myswprintf(filepath, L"%ls/%ls.ydk", catepath, deckname) <= 0) {
-		ret[0] = 0;
-		return;
-	}
-	std::wmemcpy(ret, filepath, std::size(filepath));
+	std::wstring catepath = GetCategoryPath(category_index, category_name);
+	std::wstring filepath = catepath;
+	filepath += L'/';
+	filepath += stem;
+	filepath += L".ydk";
+	return filepath;
 }
 bool DeckManager::LoadCurrentDeck(const wchar_t* file, bool is_packlist) {
 	current_deck.clear();
@@ -391,10 +383,9 @@ bool DeckManager::LoadCurrentDeck(const wchar_t* file, bool is_packlist) {
 	return true;
 }
 bool DeckManager::LoadCurrentDeck(int category_index, const wchar_t* category_name, const wchar_t* deckname) {
-	wchar_t filepath[256];
-	GetDeckFile(filepath, category_index, category_name, deckname);
+	std::wstring filepath = GetDeckFile(category_index, category_name, deckname);
 	bool is_packlist = (category_index == DECK_CATEGORY_PACK);
-	if(!LoadCurrentDeck(filepath, is_packlist))
+	if(!LoadCurrentDeck(filepath.c_str(), is_packlist))
 		return false;
 	if (mainGame->is_building)
 		mainGame->deckBuilder.RefreshPackListScroll();
