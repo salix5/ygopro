@@ -113,7 +113,6 @@ public:
 	bool IsReplaying() const;
 	bool SaveDeck(size_t index, const wchar_t* filename);
 
-	FILE* fp{ nullptr };
 	ExtendedReplayHeader pheader;
 	unsigned char* comp_data;
 	size_t comp_size{};
@@ -129,6 +128,7 @@ private:
 	void Reset();
 
 	unsigned char* replay_data;
+	FILE* fp{};
 	size_t replay_size{};
 	size_t data_position{};
 	size_t info_offset{};
