@@ -1,10 +1,10 @@
 #include "image_manager.h"
+#include <string>
+#include <thread>
 #include "image_utility.h"
 #include "file_system.h"
 #include "memory_stream.h"
 #include "game.h"
-#include <string>
-#include <thread>
 
 namespace ygo {
 

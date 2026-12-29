@@ -1,8 +1,8 @@
+#include "menu_handler.h"
 #include <filesystem>
 #include <random>
 #include <string_view>
 #include "config.h"
-#include "menu_handler.h"
 #include "data_manager.h"
 #include "file_system.h"
 #include "netserver.h"

@@ -1,6 +1,6 @@
+#include "client_field.h"
 #include <algorithm>
 #include "client_card.h"
-#include "client_field.h"
 #include "network.h"
 #include "game.h"
 #include "duelclient.h"

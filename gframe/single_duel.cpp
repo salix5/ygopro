@@ -1,7 +1,7 @@
+#include "single_duel.h"
 #include <array>
 #include <utility>
 #include "config.h"
-#include "single_duel.h"
 #include "netserver.h"
 #include "game.h"
 #include "data_manager.h"
