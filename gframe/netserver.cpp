@@ -1,15 +1,15 @@
 #include "netserver.h"
-#include "config.h"
-#include "single_duel.h"
-#include "tag_duel.h"
-#include "deck_manager.h"
-#include "mysocket.h"
 #include <thread>
 #include <unordered_map>
 #include <event2/event.h>
 #include <event2/listener.h>
 #include <event2/bufferevent.h>
 #include <event2/buffer.h>
+#include "config.h"
+#include "single_duel.h"
+#include "tag_duel.h"
+#include "deck_manager.h"
+#include "mysocket.h"
 
 namespace ygo {
 

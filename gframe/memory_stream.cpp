@@ -1,5 +1,5 @@
-#include <cstring>
 #include "memory_stream.h"
+#include <cstring>
 
 namespace ygo {
 

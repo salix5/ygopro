@@ -1,7 +1,6 @@
 #ifndef DECK_CON_H
 #define DECK_CON_H
 
-#include <string>
 #include <vector>
 #include <random>
 #include <IEventReceiver.h>

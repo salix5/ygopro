@@ -9,12 +9,12 @@
 #include <string_view>
 #include <unordered_map>
 #include <vector>
+#include <irrlicht.h>
 #include "config.h"
 #include "mysignal.h"
 #include "client_field.h"
 #include "deck_con.h"
 #include "menu_handler.h"
-#include <irrlicht.h>
 
 #ifdef _WIN32
 struct HWND__;

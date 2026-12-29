@@ -1,5 +1,5 @@
-#include <algorithm>
 #include "client_card.h"
+#include <algorithm>
 #include "game.h"
 
 namespace ygo {

@@ -1,6 +1,6 @@
+#include "single_mode.h"
 #include <random>
 #include <thread>
-#include "single_mode.h"
 #include "file_system.h"
 #include "duelclient.h"
 #include "game.h"

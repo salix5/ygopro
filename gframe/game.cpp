@@ -1,14 +1,4 @@
 #include "game.h"
-#include "CGUITTFont.h"
-#include "file_system.h"
-#include "image_manager.h"
-#include "data_manager.h"
-#include "deck_manager.h"
-#include "sound_manager.h"
-#include "materials.h"
-#include "duelclient.h"
-#include "netserver.h"
-#include "single_mode.h"
 #include <algorithm>
 #include <thread>
 #include <chrono>
@@ -45,6 +35,15 @@ extern char **environ;
 #else
 	#define CPU_PAUSE() ((void)0)
 #endif
+#include "CGUITTFont.h"
+#include "file_system.h"
+#include "image_manager.h"
+#include "data_manager.h"
+#include "deck_manager.h"
+#include "sound_manager.h"
+#include "materials.h"
+#include "duelclient.h"
+#include "single_mode.h"
 
 namespace fs = std::filesystem;
 

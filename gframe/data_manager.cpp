@@ -1,8 +1,8 @@
 #include "data_manager.h"
-#include "bufferio.h"
-#include "client_card.h"
 #include <sqlite3.h>
 #include <physfs.h>
+#include "bufferio.h"
+#include "client_card.h"
 
 namespace ygo {
 

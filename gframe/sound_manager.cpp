@@ -1,14 +1,15 @@
+#include "sound_manager.h"
 #include <chrono>
 #include <iterator>
-#include "sound_manager.h"
-#include "game.h"
-#include "file_system.h"
 #ifdef YGOPRO_USE_MINIAUDIO
 #include <miniaudio.h>
 #ifdef YGOPRO_MINIAUDIO_SUPPORT_VORBIS
 #include <miniaudio_libvorbis.h>
 #endif
 #endif
+#include "game.h"
+#include "file_system.h"
+
 namespace ygo {
 
 #ifdef YGOPRO_USE_MINIAUDIO

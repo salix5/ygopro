@@ -1,7 +1,7 @@
+#include "game.h"
 #include <algorithm>
 #include <cmath>
 #include <vector>
-#include "game.h"
 #include "CGUITTFont.h"
 #include "client_card.h"
 #include "materials.h"

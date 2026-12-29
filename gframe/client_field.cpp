@@ -1,8 +1,8 @@
+#include "client_field.h"
 #include <algorithm>
 #include <random>
 #include <stack>
 #include "game.h"
-#include "client_field.h"
 #include "client_card.h"
 #include "duelclient.h"
 #include "data_manager.h"
