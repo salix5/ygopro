@@ -104,7 +104,7 @@ void Replay::EndRecord() {
 	pheader.base.flag |= REPLAY_COMPRESSED;
 	lzma_options_lzma opt;
 	lzma_lzma_preset(&opt, 5);
-	opt.dict_size = 0x1U << 24;
+	opt.dict_size = HEADER_DICT_SIZE;
 	opt.lc = 3;
 	opt.lp = 0;
 	opt.pb = 2;
@@ -169,9 +169,12 @@ bool Replay::OpenReplay(const wchar_t* name) {
 		std::fclose(rfp);
 		return false;
 	}
-	if (pheader.base.id == REPLAY_ID_YRP2 && std::fread(reinterpret_cast<unsigned char*>(&pheader) + sizeof pheader.base, sizeof pheader - sizeof pheader.base, 1, rfp) < 1) {
-		std::fclose(rfp);
-		return false;
+	if (pheader.base.id == REPLAY_ID_YRP2) {
+		std::rewind(rfp);
+		if (std::fread(&pheader, sizeof pheader, 1, rfp) < 1) {
+			std::fclose(rfp);
+			return false;
+		}
 	}
 	if(pheader.base.flag & REPLAY_COMPRESSED) {
 		comp_size = std::fread(comp_data, 1, MAX_COMP_SIZE, rfp);
@@ -184,11 +187,15 @@ bool Replay::OpenReplay(const wchar_t* name) {
 		filter.options = nullptr;
 		if (lzma_properties_decode(&filter, nullptr, pheader.base.props, SIZE_LZMA1_PROPS) != LZMA_OK)
 			return false;
-		lzma_options_lzma *lzma_opt = static_cast<lzma_options_lzma *>(filter.options);
+		lzma_options_lzma* lzma_opt = static_cast<lzma_options_lzma*>(filter.options);
 		lzma_set_ext_size(*lzma_opt, replay_size);
 		lzma_opt->ext_flags = LZMA_LZMA1EXT_ALLOW_EOPM;
 		filter.id = LZMA_FILTER_LZMA1EXT;
 		lzma_filter filters[2] = { filter, { LZMA_VLI_UNKNOWN, nullptr } };
+		if (lzma_opt->dict_size > HEADER_DICT_SIZE) {
+			lzma_filters_free(filters, nullptr);
+			return false;
+		}
 		size_t in_pos = 0, out_pos = 0;
 		lzma_ret lret = lzma_raw_buffer_decode(filters, nullptr, comp_data, &in_pos, comp_size, replay_data, &out_pos, replay_size);
 		lzma_filters_free(filters, nullptr);
