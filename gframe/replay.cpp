@@ -1,13 +1,12 @@
-#include <algorithm>
-#include "config.h"
 #include "replay.h"
+#include <algorithm>
+#define LZMA_API_STATIC
+#include <lzma.h>
+#include "config.h"
 #include "deck.h"
 #include "file_system.h"
 #include "deck_manager.h"
 #include "single_mode.h"
-
-#define LZMA_API_STATIC
-#include <lzma.h>
 
 namespace ygo {
 
