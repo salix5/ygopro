@@ -260,8 +260,8 @@ bool Replay::ReadName(std::wstring& name) {
 	name = data;
 	return true;
 }
-void Replay::ReadHeader(ExtendedReplayHeader& header) {
-	header = pheader;
+ExtendedReplayHeader Replay::ReadHeader() {
+	return pheader;
 }
 bool Replay::ReadData(void* data, size_t length) {
 	if (!is_replaying || !can_read)

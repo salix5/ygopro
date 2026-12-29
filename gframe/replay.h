@@ -99,7 +99,7 @@ public:
 	bool OpenReplay(const wchar_t* name);
 	bool ReadNextResponse(unsigned char resp[]);
 	bool ReadName(std::wstring& name);
-	void ReadHeader(ExtendedReplayHeader& header);
+	ExtendedReplayHeader ReadHeader();
 	bool ReadData(void* data, size_t length);
 	template<typename T>
 	T Read() {
