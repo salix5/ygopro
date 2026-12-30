@@ -56,7 +56,7 @@ jobs:
     - name: Fetch ocgcore
       uses: actions/checkout@v6
       with:
-        repository: Fluorohydride/ygopro-core
+        repository: salix5/ygopro-core
         path: ocgcore
         ref: ${{ steps.parse-pr-override.outputs.ocgcore-ref }}
 
