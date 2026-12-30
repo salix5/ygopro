@@ -8,18 +8,18 @@ namespace ygo {
 
 namespace{
 	unsigned char scriptBuffer[0x100000]{};
+	constexpr char SELECT_STMT[] = "SELECT id, datas.ot, datas.alias, datas.setcode, datas.type, datas.atk, datas.def, datas.level, datas.race, datas.attribute, datas.category,"
+		" texts.name, texts.desc, texts.str1, texts.str2, texts.str3, texts.str4, texts.str5, texts.str6, texts.str7, texts.str8,"
+		" texts.str9, texts.str10, texts.str11, texts.str12, texts.str13, texts.str14, texts.str15, texts.str16 FROM datas INNER JOIN texts USING(id)";
+	constexpr int DATAS_COUNT = 11;
+
+	constexpr int CARD_ARTWORK_VERSIONS_OFFSET = 20;
+	bool is_alternative(uint32_t code, uint32_t alias) {
+		return alias && (alias < code + CARD_ARTWORK_VERSIONS_OFFSET) && (code < alias + CARD_ARTWORK_VERSIONS_OFFSET);
+	}
 }
 
 DataManager dataManager;
-static const char SELECT_STMT[] = "SELECT id, datas.ot, datas.alias, datas.setcode, datas.type, datas.atk, datas.def, datas.level, datas.race, datas.attribute, datas.category,"
-" texts.name, texts.desc, texts.str1, texts.str2, texts.str3, texts.str4, texts.str5, texts.str6, texts.str7, texts.str8,"
-" texts.str9, texts.str10, texts.str11, texts.str12, texts.str13, texts.str14, texts.str15, texts.str16 FROM datas INNER JOIN texts USING(id)";
-static constexpr int DATAS_COUNT = 11;
-
-static constexpr int CARD_ARTWORK_VERSIONS_OFFSET = 20;
-static inline bool is_alternative(uint32_t code, uint32_t alias) {
-	return alias && (alias < code + CARD_ARTWORK_VERSIONS_OFFSET) && (code < alias + CARD_ARTWORK_VERSIONS_OFFSET);
-}
 
 DataManager::DataManager() : _datas(32768), _strings(32768) {
 	extra_setcode = { 
