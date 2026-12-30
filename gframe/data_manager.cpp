@@ -13,7 +13,7 @@ namespace{
 		" texts.str9, texts.str10, texts.str11, texts.str12, texts.str13, texts.str14, texts.str15, texts.str16 FROM datas INNER JOIN texts USING(id)";
 	constexpr int DATAS_COUNT = 11;
 
-	constexpr int CARD_ARTWORK_VERSIONS_OFFSET = 20;
+	constexpr int CARD_ARTWORK_VERSIONS_OFFSET = 40;
 	bool is_alternative(uint32_t code, uint32_t alias) {
 		return alias && (alias < code + CARD_ARTWORK_VERSIONS_OFFSET) && (code < alias + CARD_ARTWORK_VERSIONS_OFFSET);
 	}
