@@ -1,7 +1,7 @@
 ## YGOPro
 A script engine for "yu-gi-oh!" and sample gui
 
-[中文说明](https://github.com/Fluorohydride/ygopro/wiki/%E4%B8%AD%E6%96%87%E8%AF%B4%E6%98%8E)
+[中文说明](https://github.com/salix5/ygopro/wiki/%E4%B8%AD%E6%96%87%E8%AF%B4%E6%98%8E)
 
 ### Keys:
 * ESC: Minimize the window.
@@ -45,13 +45,13 @@ Xyz materials:
 * `-c`: Create host with default settings.
 * `-j`: Join the host specified in above, or if absent, lasthost in system.conf file.
 * `-r`: Enter the replay mode page.
-* `-r replay.yrp`: Load the replay.yrp in replay mode.
+* `-r replay.yrp`: Load `replay.yrp` in replay mode.
 * `-s`: Enter the single mode page.
-* `-s puzzle.lua`: Load the puzzle.lua in single mode.
+* `-s puzzle.lua`: Load `puzzle.lua` in single mode.
 * `-k`: Keep when duel finished. See below.
 
 #### Note:
-* `-c` `-j` `-e` `-r` `-s` shoule be the last parameter, because any parameters after it will get ignored.
+* `-c` `-j` `-e` `-r` `-s` shoule be the last parameter, because all parameters after it will be ignored.
 * `-d` `-c` `-j` `-e` `-r` `-s` will make YGOPro automatically exit when the duel or deck editing is finished. This is useful for some launchers. If you want to keep it, add `-k` before them.
 * `-d` `-r` `-s` support full path of file, or just filename. But remember deck filename should NOT have extension when replay and single filename MUST have extension.
 
