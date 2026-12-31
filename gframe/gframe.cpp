@@ -132,14 +132,7 @@ static int mymain(const std::vector<std::wstring>& wargv) {
 			break;
 		} else if(wargv[i] == L"-s") { // Single
 			ygo::mainGame->exit_on_return = !keep_on_return;
-			++i;
-			if(i < wargc) {
-				ygo::mainGame->open_file = true;
-				ygo::mainGame->open_file_name = wargv[i];
-			}
 			ClickButton(ygo::mainGame->btnSingleMode);
-			if(ygo::mainGame->open_file)
-				ClickButton(ygo::mainGame->btnLoadSinglePlay);
 			break;
 		} else if (i == 1) {
 			if (FileUtils::IsExtension(wargv[1], ".ydk")) {

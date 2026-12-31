@@ -40,6 +40,18 @@ void SingleMode::SetResponse(unsigned char* resp, unsigned int len) {
 	set_responseb(pduel, resp);
 }
 void SingleMode::SinglePlayThread() {
+	const int sel = mainGame->lstSinglePlayList->getSelected();
+	if(sel < 0){
+		return;
+	}
+	std::string script_name = BufferIO::EncodeUTF8String(mainGame->lstSinglePlayList->getListItem(sel));
+	if (!IsSingleScript(script_name)) {
+		return;
+	}
+	std::string full_path = "./single/" + script_name;
+	if (full_path.size() > 255) {
+		return;
+	}
 	const int start_lp = 8000;
 	const int start_hand = 5;
 	const int draw_count = 1;
@@ -71,25 +83,15 @@ void SingleMode::SinglePlayThread() {
 	mainGame->dInfo.turn = 0;
 	if(mainGame->chkSinglePlayReturnDeckTop->isChecked())
 		opt |= DUEL_RETURN_DECK_TOP;
-	std::string script_name;
-	if (mainGame->open_file) {
-		mainGame->open_file = false;
-		script_name = BufferIO::EncodeUTF8String(mainGame->open_file_name);
-	} else {
-		const wchar_t* name = mainGame->lstSinglePlayList->getListItem(mainGame->lstSinglePlayList->getSelected());
-		script_name = BufferIO::EncodeUTF8String(name);
-	}
-	if (!IsSingleScript(script_name)) {
+	if (!preload_script(pduel, full_path.c_str())) {
 		end_duel(pduel);
 		pduel = 0;
 		return;
 	}
-	std::string full_path = "./single/" + script_name;
-	if (full_path.size() > 255 || !preload_script(pduel, full_path.c_str())) {
-		end_duel(pduel);
-		pduel = 0;
-		return;
-	}
+	std::vector<unsigned char> engineBuffer;
+	engineBuffer.reserve(SIZE_MESSAGE_BUFFER);
+	engineBuffer.resize(get_message_length_v2(pduel));
+	int len = get_message_v2(pduel, engineBuffer.data(), engineBuffer.size());
 	mainGame->gMutex.lock();
 	mainGame->HideElement(mainGame->wSinglePlay);
 	mainGame->ClearCardInfo();
@@ -105,13 +107,8 @@ void SingleMode::SinglePlayThread() {
 	mainGame->dInfo.isSingleMode = true;
 	mainGame->device->setEventReceiver(&mainGame->dField);
 	mainGame->gMutex.unlock();
-	std::vector<unsigned char> engineBuffer;
-	engineBuffer.resize(SIZE_MESSAGE_BUFFER);
 	is_closing = false;
 	is_continuing = true;
-	if (get_message_length_v2(pduel) > engineBuffer.size())
-		engineBuffer.resize(get_message_length_v2(pduel));
-	int len = get_message_v2(pduel, engineBuffer.data(), engineBuffer.size());
 	if (len > 0)
 		is_continuing = SinglePlayAnalyze(engineBuffer.data(), len);
 	last_replay.BeginRecord();
@@ -137,7 +134,7 @@ void SingleMode::SinglePlayThread() {
 		if (len > 0) {
 			if (get_message_length_v2(pduel) > engineBuffer.size())
 				engineBuffer.resize(get_message_length_v2(pduel));
-			get_message(pduel, engineBuffer.data());
+			get_message_v2(pduel, engineBuffer.data(), engineBuffer.size());
 			is_continuing = SinglePlayAnalyze(engineBuffer.data(), len);
 		}
 	}
@@ -146,7 +143,7 @@ void SingleMode::SinglePlayThread() {
 	last_replay.EndRecord();
 	mainGame->gMutex.lock();
 	time_t nowtime = std::time(nullptr);
-	wchar_t timetext[40];
+	wchar_t timetext[128];
 	std::wcsftime(timetext, sizeof timetext / sizeof timetext[0], L"%Y-%m-%d %H-%M-%S", std::localtime(&nowtime));
 	mainGame->ebRSName->setText(timetext);
 	if(!mainGame->chkAutoSaveReplay->isChecked()) {
