@@ -369,7 +369,7 @@ bool MenuHandler::OnEvent(const irr::SEvent& event) {
 				break;
 			}
 			case BUTTON_LOAD_SINGLEPLAY: {
-				if(!game_->open_file && game_->lstSinglePlayList->getSelected() == -1)
+				if(game_->lstSinglePlayList->getSelected() == -1)
 					break;
 				game_->singleSignal.SetNoWait(false);
 				SingleMode::StartPlay();
