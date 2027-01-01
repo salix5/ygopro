@@ -10,15 +10,11 @@
 
 namespace ygo {
 
-Replay::Replay() {
-	comp_data = new unsigned char[MAX_COMP_SIZE];
-}
 Replay::~Replay() {
 	if (fp) {
 		std::fclose(fp);
 		fp = nullptr;
 	}
-	delete[] comp_data;
 }
 void Replay::BeginRecord() {
 	if(!FileUtils::IsDirExists(L"./replay") && !FileUtils::MakeDir(L"./replay"))
@@ -111,12 +107,13 @@ void Replay::EndRecord() {
 	filters[1].options = nullptr;
 	lzma_properties_encode(&filters[0], pheader.base.props);
 	size_t out_pos = 0;
-	lzma_ret lret = lzma_raw_buffer_encode(filters, nullptr, replay_data.data(), replay_data.size(), comp_data, &out_pos, MAX_COMP_SIZE);
+	comp_data.resize(MAX_COMP_SIZE);
+	lzma_ret lret = lzma_raw_buffer_encode(filters, nullptr, replay_data.data(), replay_data.size(), comp_data.data(), &out_pos, comp_data.size());
 	if (lret != LZMA_OK) {
-		std::memcpy(comp_data, &lret, sizeof lret);
-		comp_size = sizeof lret;
+		std::memcpy(comp_data.data(), &lret, sizeof lret);
+		comp_data.resize(sizeof lret);
 	} else {
-		comp_size = out_pos;
+		comp_data.resize(out_pos);
 	}
 	is_recording = false;
 }
@@ -133,7 +130,7 @@ bool Replay::SaveReplay(const wchar_t* base_name) {
 	if(!rfp)
 		return false;
 	std::fwrite(&pheader, sizeof pheader, 1, rfp);
-	std::fwrite(comp_data, comp_size, 1, rfp);
+	std::fwrite(comp_data.data(), comp_data.size(), 1, rfp);
 	std::fclose(rfp);
 	return true;
 }
@@ -168,8 +165,10 @@ bool Replay::OpenReplay(const wchar_t* name) {
 			return false;
 		}
 	}
-	if(pheader.base.flag & REPLAY_COMPRESSED) {
-		comp_size = std::fread(comp_data, 1, MAX_COMP_SIZE, rfp);
+	if (pheader.base.flag & REPLAY_COMPRESSED) {
+		comp_data.resize(MAX_COMP_SIZE);
+		size_t comp_size = std::fread(comp_data.data(), 1, comp_data.size(), rfp);
+		comp_data.resize(comp_size);
 		std::fclose(rfp);
 		if (pheader.base.datasize > MAX_REPLAY_SIZE)
 			return false;
@@ -189,7 +188,7 @@ bool Replay::OpenReplay(const wchar_t* name) {
 			return false;
 		}
 		size_t in_pos = 0, out_pos = 0;
-		lzma_ret lret = lzma_raw_buffer_decode(filters, nullptr, comp_data, &in_pos, comp_size, replay_data.data(), &out_pos, replay_data.size());
+		lzma_ret lret = lzma_raw_buffer_decode(filters, nullptr, comp_data.data(), &in_pos, comp_data.size(), replay_data.data(), &out_pos, replay_data.size());
 		lzma_filters_free(filters, nullptr);
 		if (lret != LZMA_OK || out_pos != replay_data.size()) {
 			replay_data.clear();
@@ -200,7 +199,6 @@ bool Replay::OpenReplay(const wchar_t* name) {
 		size_t replay_size = std::fread(replay_data.data(), 1, replay_data.size(), rfp);
 		std::fclose(rfp);
 		replay_data.resize(replay_size);
-		comp_size = 0;
 	}
 	is_replaying = true;
 	can_read = true;
@@ -286,7 +284,7 @@ void Replay::Reset() {
 	is_replaying = false;
 	can_read = false;
 	replay_data.clear();
-	comp_size = 0;
+	comp_data.clear();
 	data_position = 0;
 	info_offset = 0;
 	players.clear();

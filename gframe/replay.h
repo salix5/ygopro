@@ -66,7 +66,6 @@ constexpr size_t HEADER_DICT_SIZE = 0x1U << 24;
 
 class Replay {
 public:
-	Replay();
 	~Replay();
 
 	// record
@@ -115,8 +114,7 @@ public:
 	bool SaveDeck(size_t index, const wchar_t* filename);
 
 	ExtendedReplayHeader pheader;
-	unsigned char* comp_data;
-	size_t comp_size{};
+	std::vector<unsigned char> comp_data;
 
 	std::vector<std::wstring> players;	// 80 or 160 bytes
 	DuelParameters params;				// 16 bytes
