@@ -69,7 +69,6 @@ bool Replay::RemoveData(size_t length) {
 		return false;
 	if(length > replay_data.size())
 		return false;
-	//replay_size -= length;
 	replay_data.resize(replay_data.size() - length);
 	if (!fp)
 		return true;
