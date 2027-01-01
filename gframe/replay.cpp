@@ -11,7 +11,6 @@
 namespace ygo {
 
 Replay::Replay() {
-	replay_data = new unsigned char[MAX_REPLAY_SIZE];
 	comp_data = new unsigned char[MAX_COMP_SIZE];
 }
 Replay::~Replay() {
@@ -19,7 +18,6 @@ Replay::~Replay() {
 		std::fclose(fp);
 		fp = nullptr;
 	}
-	delete[] replay_data;
 	delete[] comp_data;
 }
 void Replay::BeginRecord() {
@@ -42,17 +40,16 @@ void Replay::WriteHeader(const ExtendedReplayHeader& header) {
 	std::rewind(fp);
 	std::fwrite(&header, sizeof header, 1, fp);
 	std::fflush(fp);
-	std::fseek(fp, sizeof(header) + replay_size, SEEK_SET);
+	std::fseek(fp, sizeof(header) + replay_data.size(), SEEK_SET);
 }
 void Replay::WriteData(const void* data, size_t length, bool flush) {
 	if(!is_recording)
 		return;
-	if (length > MAX_REPLAY_SIZE - replay_size)
+	if (length > MAX_REPLAY_SIZE - replay_data.size())
 		return;
 	if (length == 0)
 		return;
-	std::memcpy(replay_data + replay_size, data, length);
-	replay_size += length;
+	BufferIO::VectorWriteBlock(replay_data, data, length);
 	if (!fp)
 		return;
 	std::fwrite(data, length, 1, fp);
@@ -69,7 +66,7 @@ size_t Replay::WriteResponse(const void* data, size_t length) {
 	if(!response_length)
 		return 0;
 	const size_t total_length = sizeof(uint8_t) + response_length;
-	if(total_length > MAX_REPLAY_SIZE - replay_size)
+	if (total_length > MAX_REPLAY_SIZE - replay_data.size())
 		return 0;
 	Write<uint8_t>(static_cast<uint8_t>(response_length), false);
 	WriteData(data, response_length);
@@ -78,13 +75,14 @@ size_t Replay::WriteResponse(const void* data, size_t length) {
 bool Replay::RemoveData(size_t length) {
 	if(!is_recording)
 		return false;
-	if(length > replay_size)
+	if(length > replay_data.size())
 		return false;
-	replay_size -= length;
+	//replay_size -= length;
+	replay_data.resize(replay_data.size() - length);
 	if (!fp)
 		return true;
 	std::fflush(fp);
-	std::fseek(fp, sizeof(pheader) + replay_size, SEEK_SET);
+	std::fseek(fp, sizeof(pheader) + replay_data.size(), SEEK_SET);
 	return true;
 }
 void Replay::Flush() {
@@ -99,7 +97,7 @@ void Replay::EndRecord() {
 		std::fclose(fp);
 		fp = nullptr;
 	}
-	pheader.base.datasize = replay_size;
+	pheader.base.datasize = replay_data.size();
 	pheader.base.flag |= REPLAY_COMPRESSED;
 	lzma_options_lzma opt;
 	lzma_lzma_preset(&opt, 5);
@@ -117,7 +115,7 @@ void Replay::EndRecord() {
 	filters[1].options = nullptr;
 	lzma_properties_encode(&filters[0], pheader.base.props);
 	size_t out_pos = 0;
-	lzma_ret lret = lzma_raw_buffer_encode(filters, nullptr, replay_data, replay_size, comp_data, &out_pos, MAX_COMP_SIZE);
+	lzma_ret lret = lzma_raw_buffer_encode(filters, nullptr, replay_data.data(), replay_data.size(), comp_data, &out_pos, MAX_COMP_SIZE);
 	if (lret != LZMA_OK) {
 		std::memcpy(comp_data, &lret, sizeof lret);
 		comp_size = sizeof lret;
@@ -180,14 +178,14 @@ bool Replay::OpenReplay(const wchar_t* name) {
 		std::fclose(rfp);
 		if (pheader.base.datasize > MAX_REPLAY_SIZE)
 			return false;
-		replay_size = pheader.base.datasize;
+		replay_data.resize(pheader.base.datasize);
 		lzma_filter filter;
 		filter.id = LZMA_FILTER_LZMA1;
 		filter.options = nullptr;
 		if (lzma_properties_decode(&filter, nullptr, pheader.base.props, SIZE_LZMA1_PROPS) != LZMA_OK)
 			return false;
 		lzma_options_lzma* lzma_opt = static_cast<lzma_options_lzma*>(filter.options);
-		lzma_set_ext_size(*lzma_opt, replay_size);
+		lzma_set_ext_size(*lzma_opt, replay_data.size());
 		lzma_opt->ext_flags = LZMA_LZMA1EXT_ALLOW_EOPM;
 		filter.id = LZMA_FILTER_LZMA1EXT;
 		lzma_filter filters[2] = { filter, { LZMA_VLI_UNKNOWN, nullptr } };
@@ -196,15 +194,17 @@ bool Replay::OpenReplay(const wchar_t* name) {
 			return false;
 		}
 		size_t in_pos = 0, out_pos = 0;
-		lzma_ret lret = lzma_raw_buffer_decode(filters, nullptr, comp_data, &in_pos, comp_size, replay_data, &out_pos, replay_size);
+		lzma_ret lret = lzma_raw_buffer_decode(filters, nullptr, comp_data, &in_pos, comp_size, replay_data.data(), &out_pos, replay_data.size());
 		lzma_filters_free(filters, nullptr);
-		if (lret != LZMA_OK || out_pos != replay_size) {
-			replay_size = 0;
+		if (lret != LZMA_OK || out_pos != replay_data.size()) {
+			replay_data.clear();
 			return false;
 		}
 	} else {
-		replay_size = std::fread(replay_data, 1, MAX_REPLAY_SIZE, rfp);
+		replay_data.resize(MAX_REPLAY_SIZE);
+		size_t replay_size = std::fread(replay_data.data(), 1, replay_data.size(), rfp);
 		std::fclose(rfp);
+		replay_data.resize(replay_size);
 		comp_size = 0;
 	}
 	is_replaying = true;
@@ -265,12 +265,12 @@ ExtendedReplayHeader Replay::ReadHeader() {
 bool Replay::ReadData(void* data, size_t length) {
 	if (!is_replaying || !can_read)
 		return false;
-	if (length > replay_size - data_position) {
+	if (length > replay_data.size() - data_position) {
 		can_read = false;
 		return false;
 	}
 	if (length)
-		std::memcpy(data, replay_data + data_position, length);
+		std::memcpy(data, replay_data.data() + data_position, length);
 	data_position += length;
 	return true;
 }

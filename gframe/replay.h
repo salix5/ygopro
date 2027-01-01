@@ -1,6 +1,7 @@
 #ifndef REPLAY_H
 #define REPLAY_H
 
+#include <cstdint>
 #include <cstdio>
 #include <vector>
 #include <string>
@@ -127,9 +128,8 @@ private:
 	bool ReadInfo();
 	void Reset();
 
-	unsigned char* replay_data;
+	std::vector<unsigned char> replay_data;
 	FILE* fp{};
-	size_t replay_size{};
 	size_t data_position{};
 	size_t info_offset{};
 	bool is_recording{};
