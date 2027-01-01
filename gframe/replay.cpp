@@ -23,13 +23,9 @@ Replay::~Replay() {
 void Replay::BeginRecord() {
 	if(!FileUtils::IsDirExists(L"./replay") && !FileUtils::MakeDir(L"./replay"))
 		return;
-	if(is_recording)
-		std::fclose(fp);
-	fp = std::fopen("./replay/_LastReplay.yrp", "wb");
-	if(!fp)
-		return;
 	Reset();
 	is_recording = true;
+	fp = std::fopen("./replay/_LastReplay.yrp", "wb");
 }
 void Replay::WriteHeader(const ExtendedReplayHeader& header) {
 	if (!is_recording)
@@ -152,7 +148,6 @@ bool Replay::OpenReplay(const wchar_t* name) {
 	if(!rfp)
 		return false;
 
-	Reset();
 	bool correct_header = true;
 	if (std::fread(&pheader, sizeof pheader.base, 1, rfp) < 1)
 		correct_header = false;
@@ -210,7 +205,8 @@ bool Replay::OpenReplay(const wchar_t* name) {
 	is_replaying = true;
 	can_read = true;
 	if (!ReadInfo()) {
-		Reset();
+		is_replaying= false;
+		can_read = false;
 		return false;
 	}
 	info_offset = data_position;
@@ -289,7 +285,7 @@ void Replay::Reset() {
 	is_recording = false;
 	is_replaying = false;
 	can_read = false;
-	replay_size = 0;
+	replay_data.clear();
 	comp_size = 0;
 	data_position = 0;
 	info_offset = 0;
