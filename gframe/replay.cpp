@@ -67,7 +67,7 @@ size_t Replay::WriteResponse(const void* data, size_t length) {
 bool Replay::RemoveData(size_t length) {
 	if(!is_recording)
 		return false;
-	if(length > replay_data.size())
+	if (length > replay_data.size())
 		return false;
 	replay_data.resize(replay_data.size() - length);
 	if (!fp)
