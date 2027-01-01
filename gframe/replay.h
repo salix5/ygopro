@@ -6,6 +6,7 @@
 #include <vector>
 #include <string>
 #include "../ocgcore/common.h"
+#include "deck.h"
 
 namespace ygo {
 
@@ -55,8 +56,6 @@ struct DuelParameters {
 	int32_t draw_count{};
 	uint32_t duel_flag{};
 };
-
-struct DeckArray;
 
 // max size
 constexpr size_t MAX_REPLAY_SIZE = 1 * 1024 * 1024;

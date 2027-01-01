@@ -144,6 +144,7 @@ bool Replay::OpenReplay(const wchar_t* name) {
 	if(!rfp)
 		return false;
 
+	Reset();
 	bool correct_header = true;
 	if (std::fread(&pheader, sizeof pheader.base, 1, rfp) < 1)
 		correct_header = false;
