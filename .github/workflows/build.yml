@@ -430,19 +430,15 @@ jobs:
           bin/release/YGOPro
 
   build-macos:
-    needs: [prepare, prepare-static-dependencies]
+    needs: [prepare]
     strategy:
       fail-fast: false
       matrix:
         name:
           - macos-26-arm
-          - macos-26-arm-static-link
         include:
           - name: macos-26-arm
             os: macos-26
-          - name: macos-26-arm-static-link
-            os: macos-26
-            static-link: true
 
     runs-on: ${{ matrix.os }}
 
@@ -458,19 +454,11 @@ jobs:
         name: dependencies-sources
         path: .
 
-    - name: Download static dependencies sources
-      if: matrix.static-link == true
-      uses: actions/download-artifact@v7
-      with:
-        name: dependencies-sources-static-link
-        path: .
-
     - name: Install dependencies
       run: |
         brew install libjpeg-turbo libpng libvorbis physfs
 
     - name: Install dependencies (dynamic link)
-      if: matrix.static-link != true
       run: |
         brew install libevent freetype xz
 
@@ -487,34 +475,19 @@ jobs:
         tar xf ${{ steps.premake.outputs.filepath }}
         chmod +x ./premake5
 
-    - name: Configure libevent
-      if: matrix.static-link == true
-      run: |
-        cd event
-        chmod +x configure build-aux/*
-        ./configure --disable-openssl --enable-static=yes --enable-shared=no
-        sed -f make-event-config.sed < config.h > ./include/event2/event-config.h
-        cd ..
-
     - name: Copy premake files
       run: |
         cp -pr premake/* .
         cp -pr resource/* .
 
     - name: Use premake to generate make files (Homebrew packages)
-      if: matrix.static-link != true
       run: |
         DYLD_LIBRARY_PATH=$(brew --prefix)/lib ./premake5 gmake
-
-    - name: Use premake to generate make files (static link)
-      if: matrix.static-link == true
-      run: |
-        ./premake5 gmake --build-all
 
     - name: Make
       run: |
         cd build
-        make -j 3
+        make -j 4
         cd ..
 
     - name: Upload build artifacts
