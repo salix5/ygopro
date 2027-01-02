@@ -1600,10 +1600,9 @@ void Game::RefreshDeck(irr::gui::IGUIComboBox* cbCategory, irr::gui::IGUIComboBo
 		cbDeck->clear();
 		return;
 	}
-	wchar_t catepath[256];
-	DeckManager::GetCategoryPath(catepath, category, cbCategory->getText());
+	std::wstring catepath = DeckManager::GetCategoryPath(category, cbCategory->getText());
 	cbDeck->clear();
-	RefreshDeck(catepath, [cbDeck](const wchar_t* item) { cbDeck->addItem(item); }, category == DECK_CATEGORY_PACK);
+	RefreshDeck(catepath.c_str(), [cbDeck](const wchar_t* item) { cbDeck->addItem(item); }, category == DECK_CATEGORY_PACK);
 }
 void Game::RefreshDeck(const wchar_t *deckpath, const std::function<void(const wchar_t *)> &additem, bool isPack) {
 	if (isPack) {
