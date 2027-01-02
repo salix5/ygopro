@@ -1550,9 +1550,9 @@ void TagDuel::EndDuel() {
 	last_replay.WriteHeader(rh);
 	last_replay.EndRecord();
 	std::vector<unsigned char> replay_buffer;
-	replay_buffer.reserve(sizeof last_replay.pheader + last_replay.comp_size);
+	replay_buffer.reserve(sizeof last_replay.pheader + last_replay.comp_data.size());
 	BufferIO::VectorWrite(replay_buffer, last_replay.pheader);
-	BufferIO::VectorWriteBlock(replay_buffer, last_replay.comp_data, last_replay.comp_size);
+	replay_buffer.insert(replay_buffer.end(), last_replay.comp_data.begin(), last_replay.comp_data.end());
 	NetServer::SendBufferToPlayer(players[0], STOC_REPLAY, replay_buffer.data(), replay_buffer.size());
 	NetServer::ReSendToPlayer(players[1]);
 	NetServer::ReSendToPlayer(players[2]);

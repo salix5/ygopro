@@ -1,10 +1,12 @@
 #ifndef REPLAY_H
 #define REPLAY_H
 
+#include <cstdint>
 #include <cstdio>
 #include <vector>
 #include <string>
 #include "../ocgcore/common.h"
+#include "deck.h"
 
 namespace ygo {
 
@@ -55,16 +57,14 @@ struct DuelParameters {
 	uint32_t duel_flag{};
 };
 
-struct DeckArray;
-
 // max size
-constexpr size_t MAX_REPLAY_SIZE = 0x80000;
+constexpr size_t MAX_REPLAY_SIZE = 1 * 1024 * 1024;
 constexpr size_t MAX_COMP_SIZE = UINT16_MAX - 1 - sizeof(ExtendedReplayHeader); // UINT16_MAX - 1 : MAX_DATA_SIZE
 constexpr size_t SIZE_LZMA1_PROPS = 5;
+constexpr size_t HEADER_DICT_SIZE = 0x1U << 24;
 
 class Replay {
 public:
-	Replay();
 	~Replay();
 
 	// record
@@ -97,8 +97,8 @@ public:
 	}
 	bool OpenReplay(const wchar_t* name);
 	bool ReadNextResponse(unsigned char resp[]);
-	bool ReadName(wchar_t* data);
-	void ReadHeader(ExtendedReplayHeader& header);
+	bool ReadName(std::wstring& name);
+	ExtendedReplayHeader ReadHeader();
 	bool ReadData(void* data, size_t length);
 	template<typename T>
 	T Read() {
@@ -108,15 +108,12 @@ public:
 	}
 	int32_t ReadInt32();
 	void Rewind();
-	void Reset();
 	void SkipInfo();
 	bool IsReplaying() const;
 	bool SaveDeck(size_t index, const wchar_t* filename);
 
-	FILE* fp{ nullptr };
 	ExtendedReplayHeader pheader;
-	unsigned char* comp_data;
-	size_t comp_size{};
+	std::vector<unsigned char> comp_data;
 
 	std::vector<std::wstring> players;	// 80 or 160 bytes
 	DuelParameters params;				// 16 bytes
@@ -126,9 +123,10 @@ public:
 
 private:
 	bool ReadInfo();
+	void Reset();
 
-	unsigned char* replay_data;
-	size_t replay_size{};
+	std::vector<unsigned char> replay_data;
+	FILE* fp{};
 	size_t data_position{};
 	size_t info_offset{};
 	bool is_recording{};
