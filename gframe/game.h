@@ -340,8 +340,6 @@ public:
 	MenuHandler menuHandler{ this };
 	irr::IrrlichtDevice* device{};
 	irr::video::IVideoDriver* driver{};
-	irr::scene::ISceneManager* smgr{};
-	irr::scene::ICameraSceneNode* camera{};
 
 #ifdef _WIN32
 	HWND hWnd;

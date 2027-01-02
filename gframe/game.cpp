@@ -322,7 +322,6 @@ bool Game::Initialize() {
 	adFont = irr::gui::CGUITTFont::createTTFont(env, gameConf.numfont, 12);
 	lpcFont = irr::gui::CGUITTFont::createTTFont(env, gameConf.numfont, 48);
 	guiFont = irr::gui::CGUITTFont::createTTFont(env, gameConf.textfont, gameConf.textfontsize);
-	smgr = device->getSceneManager();
 	device->setWindowCaption(L"YGOPro");
 	device->setResizable(true);
 	if(gameConf.window_maximized)
@@ -1176,14 +1175,11 @@ bool Game::Initialize() {
 }
 void Game::MainLoop() {
 	wchar_t cap[256];
-	camera = smgr->addCameraSceneNode(0);
 	irr::core::matrix4 mProjection;
 	BuildProjectionMatrix(mProjection, -0.90f, 0.45f, -0.42f, 0.42f, 1.0f, 100.0f);
-	camera->setProjectionMatrix(mProjection);
 
-	mProjection.buildCameraLookAtMatrixLH(irr::core::vector3df(4.2f, 8.0f, 7.8f), irr::core::vector3df(4.2f, 0, 0), irr::core::vector3df(0, 0, 1));
-	camera->setViewMatrixAffector(mProjection);
-	smgr->setAmbientLight(irr::video::SColorf(1.0f, 1.0f, 1.0f));
+	irr::core::matrix4 mView;
+	mView.buildCameraLookAtMatrixLH(irr::core::vector3df(4.2f, 8.0f, 7.8f), irr::core::vector3df(4.2f, 0, 0), irr::core::vector3df(0, 0, 1));
 	float atkframe = 0.1f;
 	int fps = 0;
 	auto lastFpsTime = std::chrono::steady_clock::now();
@@ -1225,10 +1221,14 @@ void Game::MainLoop() {
 			else
 				soundManager.PlayBGM(BGM_DUEL);
 			DrawBackImage(imageManager.tBackGround);
+			driver->setMaterial(irr::video::IdentityMaterial);
+			driver->setTransform(irr::video::ETS_PROJECTION, mProjection);
+			driver->setTransform(irr::video::ETS_VIEW, mView);
+			driver->setTransform(irr::video::ETS_WORLD, irr::core::IdentityMatrix);
+			driver->setAmbientLight(irr::video::SColorf(1.0f, 1.0f, 1.0f));
 			DrawBackGround();
 			DrawCards();
 			DrawMisc();
-			smgr->drawAll();
 			driver->setMaterial(irr::video::IdentityMaterial);
 			driver->clearZBuffer();
 		} else if(is_building) {
